@@ -19,6 +19,8 @@ function pintar(processes: ProcessInfo[], extra: Partial<Parameters<typeof Proce
     onToggleAll: vi.fn(),
     onKill: vi.fn(),
     onCopy: vi.fn(),
+    onOpenUrl: vi.fn(),
+    onOpenFolder: vi.fn(),
     onProtect: vi.fn(),
     onFreezeChange: vi.fn(),
     onAskKill: vi.fn(),
@@ -255,7 +257,8 @@ describe("menu contextual", () => {
 
     const menu = screen.getByRole("menu");
     const entradas = within(menu).getAllByRole("menuitem");
-    expect(entradas[0]).toHaveTextContent("Copiar PID");
+    // Lo primero, lo inofensivo: abrir el puerto en el navegador (T14-09).
+    expect(entradas[0]).toHaveTextContent("Abrir http://localhost:3000");
     expect(entradas[entradas.length - 1]).toHaveTextContent("Cerrar proceso");
     // El elemento justo antes de la entrada destructiva es un separador.
     expect(entradas[entradas.length - 1]!.previousElementSibling).toHaveAttribute("role", "separator");
@@ -785,5 +788,73 @@ describe("seleccionar con un clic en la fila", () => {
     await user.dblClick(nombre(201));
     expect(onKill).toHaveBeenCalledTimes(1);
     expect(onAskKill).not.toHaveBeenCalled();
+  });
+});
+
+/** T14-09. El menú de la fila no se descubría, y no abría el puerto en el navegador. */
+describe("abrir en el navegador y el «⋯»", () => {
+  it("la primera entrada del menú abre la URL del primer puerto", async () => {
+    const user = userEvent.setup();
+    const { onOpenUrl } = pintar([proceso({ pid: 60, ports: [5173, 5174] })]);
+    await user.pointer({ target: fila(60), keys: "[MouseRight]" });
+
+    const entradas = within(await screen.findByRole("menu")).getAllByRole("menuitem");
+    expect(entradas[0]).toHaveTextContent("Abrir http://localhost:5173");
+    await user.click(entradas[0]);
+    expect(onOpenUrl).toHaveBeenCalledExactlyOnceWith("http://localhost:5173");
+  });
+
+  it("sin puertos no ofrece abrir nada", async () => {
+    const user = userEvent.setup();
+    pintar([proceso({ pid: 61, ports: [] })]);
+    await user.pointer({ target: fila(61), keys: "[MouseRight]" });
+
+    expect(within(await screen.findByRole("menu")).queryByText(/^Abrir http/)).toBeNull();
+  });
+
+  it("el «⋯» abre el mismo menú, con nombre y fuera del tabulador", async () => {
+    const user = userEvent.setup();
+    pintar([proceso({ pid: 62, name: "node.exe", ports: [3000] })]);
+
+    const mas = screen.getByRole("button", { name: "Más acciones de node.exe, PID 62" });
+    expect(mas).toHaveAttribute("tabindex", "-1");
+    await user.click(mas);
+
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByText("Abrir http://localhost:3000")).toBeInTheDocument();
+    expect(within(menu).getByText("Cerrar proceso")).toBeInTheDocument();
+  });
+
+  it("pulsar el «⋯» no selecciona la fila", async () => {
+    const user = userEvent.setup();
+    const { onSelect } = pintar([proceso({ pid: 63 })], { onSelect: vi.fn() });
+
+    await user.click(screen.getByRole("button", { name: /^Más acciones/ }));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+/** T14-10. Desde la fila no se podía abrir la carpeta del proyecto. */
+describe("abrir la carpeta del proyecto", () => {
+  it("con carpeta, la entrada la nombra y pide abrirla por el PID", async () => {
+    const user = userEvent.setup();
+    const { onOpenFolder } = pintar([proceso({ pid: 70, project: "tienda-api" })]);
+    await user.pointer({ target: fila(70), keys: "[MouseRight]" });
+
+    await user.click(await screen.findByText("Abrir la carpeta «tienda-api»"));
+    expect(onOpenFolder).toHaveBeenCalledExactlyOnceWith(70);
+  });
+
+  it("sin carpeta, sale apagada y dice por qué", async () => {
+    const user = userEvent.setup();
+    const { onOpenFolder } = pintar([proceso({ pid: 71, project: null })]);
+    await user.pointer({ target: fila(71), keys: "[MouseRight]" });
+
+    const entrada = (await screen.findByText("Abrir la carpeta (Windows no deja leerla)")).closest(
+      '[role="menuitem"]',
+    )!;
+    expect(entrada).toHaveAttribute("aria-disabled", "true");
+    await user.click(entrada);
+    expect(onOpenFolder).not.toHaveBeenCalled();
   });
 });

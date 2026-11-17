@@ -343,6 +343,13 @@ pub struct KillOutcome {
     pub freed_ports: Vec<u16>,
     /// Nombre del ejecutable, para poder registrarlo en el historial.
     pub name: String,
+    /// El script y la carpeta del proceso cerrado, para el historial (T14-11). **No viajan a la
+    /// ventana**: `skip`, porque el aviso de la ventana ya los saca de la lista que tiene delante,
+    /// y así `KillOutcome` sigue siendo el mismo para `types.ts`.
+    #[serde(skip)]
+    pub script: Option<String>,
+    #[serde(skip)]
+    pub project: Option<String>,
 }
 
 /// Puertos que ha liberado un lote de cierres, ordenados y sin repetir.
@@ -759,12 +766,14 @@ pub fn kill_many(
         .map(|pid| match kill_one(sys, custom, protected, pid, vistos.get(&pid).copied(), &mut ports)
             .map_err(|f| crate::textos::fallo_cierre(lang, &f))
         {
-            Ok((name, freed_ports)) => KillOutcome {
+            Ok(cerrado) => KillOutcome {
                 pid,
                 killed: true,
                 error: None,
-                freed_ports,
-                name,
+                freed_ports: cerrado.freed_ports,
+                name: cerrado.name,
+                script: cerrado.script,
+                project: cerrado.project,
             },
             Err(error) => KillOutcome {
                 pid,
@@ -772,9 +781,49 @@ pub fn kill_many(
                 error: Some(error),
                 freed_ports: Vec::new(),
                 name: String::new(),
+                script: None,
+                project: None,
             },
         })
         .collect()
+}
+
+/// Por qué no se abrió la carpeta de un proceso, sin frase: la pone `textos::fallo_carpeta`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FalloCarpeta {
+    NoExiste { pid: u32 },
+    NoVigilado { name: String },
+    /// Windows no deja leer su carpeta: casi siempre, un proceso elevado y la app sin elevar.
+    SinCarpeta { name: String },
+}
+
+/// La carpeta de trabajo de un PID **vigilado**, para abrirla en el Explorador (T14-10).
+///
+/// Con la misma guardia que el cierre: un comando de Tauri acepta el PID que le manden, y sin ella
+/// la ventana podría pedir la carpeta de cualquier proceso del equipo. La ruta se lee aquí y no
+/// viaja a la ventana: lo que la ventana tiene es el último tramo (`project`), y así se queda.
+pub fn carpeta_de_trabajo(
+    sys: &mut System,
+    custom: &[String],
+    pid: u32,
+) -> Result<std::path::PathBuf, FalloCarpeta> {
+    let target = Pid::from_u32(pid);
+    // `Always` y no `OnlyIfNotSet`: si el proceso cambió de carpeta desde la última lectura, se
+    // abre la de ahora.
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&[target]),
+        true,
+        ProcessRefreshKind::nothing().with_cwd(UpdateKind::Always),
+    );
+    let process = sys.process(target).ok_or(FalloCarpeta::NoExiste { pid })?;
+    let name = process.name().to_string_lossy().into_owned();
+    if classify(&name, custom).is_none() {
+        return Err(FalloCarpeta::NoVigilado { name });
+    }
+    match process.cwd() {
+        Some(cwd) if !cwd.as_os_str().is_empty() => Ok(cwd.to_path_buf()),
+        _ => Err(FalloCarpeta::SinCarpeta { name }),
+    }
 }
 
 /// Por qué no se cerró un proceso, sin frase: la pone `textos::fallo_cierre` (T12-05).
@@ -784,6 +833,17 @@ pub enum FalloCierre {
     NoVigilado { name: String },
     Protegido { name: String, pid: u32 },
     NoSeCerro { name: String, pid: u32 },
+}
+
+/// Lo que [`kill_one`] sabe del proceso que acaba de cerrar.
+///
+/// El script y la carpeta salen de la misma lectura con la que se decide si está protegido: el
+/// historial los guarda (T14-11) y, una vez muerto el proceso, ya no se pueden leer.
+struct Cerrado {
+    name: String,
+    freed_ports: Vec<u16>,
+    script: Option<String>,
+    project: Option<String>,
 }
 
 /// Termina un unico proceso vigilado. Devuelve su nombre y los puertos liberados.
@@ -810,7 +870,7 @@ fn kill_one(
     pid: u32,
     visto: Option<u64>,
     ports: &mut HashMap<u32, Vec<u16>>,
-) -> Result<(String, Vec<u16>), FalloCierre> {
+) -> Result<Cerrado, FalloCierre> {
     let target = Pid::from_u32(pid);
 
     // Releer solo este PID antes de matarlo: si murio desde el ultimo refresco, deja de estar, y
@@ -848,7 +908,12 @@ fn kill_one(
     let freed = ports.remove(&pid).unwrap_or_default();
 
     if process.kill() {
-        Ok((name, freed))
+        Ok(Cerrado {
+            name,
+            freed_ports: freed,
+            script,
+            project,
+        })
     } else {
         Err(FalloCierre::NoSeCerro { name, pid })
     }
@@ -1036,6 +1101,56 @@ mod tests {
             .stdout(std::process::Stdio::null())
             .spawn()
             .ok()
+    }
+
+    /// T14-10, el criterio negativo: la carpeta de un proceso que no se vigila no se da. El de
+    /// esta misma prueba es el ejecutable de `cargo test`, que no es de ningún runtime.
+    #[test]
+    fn no_da_la_carpeta_de_un_proceso_que_no_se_vigila() {
+        let mut sys = new_system();
+        let propio = std::process::id();
+
+        let fallo = carpeta_de_trabajo(&mut sys, SIN_EXTRAS, propio);
+
+        assert!(
+            matches!(fallo, Err(FalloCarpeta::NoVigilado { .. })),
+            "dio la carpeta de un proceso no vigilado: {fallo:?}"
+        );
+        assert_eq!(
+            carpeta_de_trabajo(&mut sys, SIN_EXTRAS, u32::MAX),
+            Err(FalloCarpeta::NoExiste { pid: u32::MAX })
+        );
+    }
+
+    /// Y la de uno vigilado, sí: la carpeta desde la que se lanzó.
+    #[test]
+    fn da_la_carpeta_de_trabajo_de_un_proceso_vigilado() {
+        let carpeta = std::env::temp_dir().join(format!("pdk_carpeta_{}", std::process::id()));
+        let custom = vec!["pdk-carpeta".to_string()];
+        let Some(mut hijo) = lanzar_disfrazado(&carpeta, "pdk-carpeta.exe") else {
+            omitir("no se pudo lanzar la copia de PING.EXE");
+            return;
+        };
+        let pid = hijo.id();
+        // `lanzar_disfrazado` no fija la carpeta de trabajo: el hijo hereda la de la prueba.
+        let esperada = std::env::current_dir().expect("carpeta de la prueba");
+
+        let mut sys = new_system();
+        let mut leida = carpeta_de_trabajo(&mut sys, &custom, pid);
+        for _ in 0..20 {
+            if leida.is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            leida = carpeta_de_trabajo(&mut sys, &custom, pid);
+        }
+        let _ = hijo.kill();
+        let _ = hijo.wait();
+        let _ = std::fs::remove_dir_all(&carpeta);
+
+        let leida = leida.expect("la carpeta de un vigilado");
+        let normal = |p: &std::path::Path| p.to_string_lossy().trim_end_matches('\\').to_lowercase();
+        assert_eq!(normal(&leida), normal(&esperada));
     }
 
     /// T12-09. Dos procesos con el mismo nombre, lanzados con mas de un segundo de diferencia.
@@ -1679,6 +1794,8 @@ mod tests_puertos_liberados {
             error: None,
             freed_ports: ports.to_vec(),
             name: "node.exe".into(),
+            script: None,
+            project: None,
         }
     }
 
@@ -2244,5 +2361,8 @@ mod tests_protegidos {
             sin_proteger[0].killed,
             "sin protegerlo el mismo PID tiene que morir; si no, la prueba no demuestra nada"
         );
+        // T14-11: el cierre trae la carpeta del proceso, que es lo que guarda el historial.
+        assert_eq!(sin_proteger[0].project, visto.project, "el cierre no trajo la carpeta");
+        assert_eq!(sin_proteger[0].script, visto.script);
     }
 }

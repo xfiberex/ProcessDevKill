@@ -28,6 +28,14 @@ export type ConfirmRequest = {
   /** Un apunte al final, en letra pequeña: p. ej., que habrá un aviso de administrador. */
   note?: string;
   /**
+   * Lo que se va a cerrar, una línea por cosa (T14-07): «Cerrar 3 procesos» con la tabla
+   * desenfocada detrás no decía cuáles, y los marcados podían estar fuera de la vista. Quien lo
+   * arma decide cuántas caben; lo que no, va en `listaMas`.
+   */
+  lista?: { titulo: string; detalle?: string }[];
+  /** «y 20 más», detrás de la lista. */
+  listaMas?: string;
+  /**
    * `danger` —rojo— para lo que destruye algo o corta a alguien, que es el caso de casi todo; es
    * el valor por defecto. `change` —neutro— para lo que solo cambia algo y se puede devolver, como
    * pasar un servicio de «Manual» a «Automático»: todo en rojo, el rojo deja de avisar.
@@ -117,6 +125,20 @@ export function ConfirmDialog({ request, onCancel }: ConfirmDialogProps) {
               {/* En el gris de la descripción, no en `foreground`: con todo el recuadro en blanco, la
                   negrita —`font-medium` en `foreground`, ver `Marcado`— no se distinguía del resto,
                   y lo que se quiere que se lea primero es justo esa frase. */}
+              {/* Dentro de la descripción, para que el lector de pantalla también diga qué cierra.
+                  Cada línea se recorta en vez de partirse: con 6 procesos de nombre largo, el
+                  diálogo crecía más que la ventana mínima. */}
+              {shown.lista && shown.lista.length > 0 && (
+                <ul className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2 text-left">
+                  {shown.lista.map((item, i) => (
+                    <li key={i} className="min-w-0 truncate" title={item.detalle ? `${item.titulo} · ${item.detalle}` : item.titulo}>
+                      <span className="font-medium text-foreground">{item.titulo}</span>
+                      {item.detalle && <> · {item.detalle}</>}
+                    </li>
+                  ))}
+                  {shown.listaMas && <li>{shown.listaMas}</li>}
+                </ul>
+              )}
               {shown.warning && (
                 <p
                   className={`rounded-lg border px-3 py-2 ${

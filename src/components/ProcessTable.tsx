@@ -7,6 +7,9 @@ import {
   ChevronsUpDownIcon,
   CircleXIcon,
   CopyIcon,
+  EllipsisIcon,
+  ExternalLinkIcon,
+  FolderOpenIcon,
   GhostIcon,
   LockIcon,
   LockOpenIcon,
@@ -42,7 +45,7 @@ const TECLAS_ID = "tabla-teclas";
  * celda se queda como estaba, con el fondo de su fila.
  */
 const KILL_PEGADO =
-  "@max-[571px]:sticky @max-[571px]:right-0 @max-[571px]:bg-background @max-[571px]:px-3 @max-[571px]:shadow-[inset_1px_0_0_var(--color-border)]";
+  "@max-[571px]:sticky @max-[571px]:right-0 @max-[571px]:bg-background @max-[571px]:pr-3 @max-[571px]:shadow-[inset_1px_0_0_var(--color-border)]";
 
 /**
  * Un núcleo, en porcentaje del equipo: el suelo de la escala de la barra de CPU (ver `maxCpu`).
@@ -72,6 +75,10 @@ type ProcessTableProps = {
    */
   onAskKill: (proceso: ProcessInfo) => void;
   onCopy: (text: string, what: string) => void;
+  /** Abre una URL en el navegador del equipo: el «Abrir http://localhost:3000» del menú (T14-09). */
+  onOpenUrl?: (url: string) => void;
+  /** Abre en el Explorador la carpeta del proyecto de un PID; la ruta la lee Rust (T14-10). */
+  onOpenFolder?: (pid: number) => void;
   /** Proteger (`true`) o dejar de proteger una fila desde su menú. */
   onProtect: (proceso: ProcessInfo, proteger: boolean) => void;
   /**
@@ -113,6 +120,8 @@ export function ProcessTable({
   onKill,
   onAskKill,
   onCopy,
+  onOpenUrl,
+  onOpenFolder,
   onProtect,
   onFreezeChange,
   onSinFilas,
@@ -288,7 +297,7 @@ export function ProcessTable({
     processes.length > 0 && processes.every((p) => selected.has(p.pid));
 
   return (
-    // Con zoom (Ctrl y +) el hueco de la tabla baja de lo que piden sus columnas fijas, 520 px, y
+    // Con zoom (Ctrl y +) el hueco de la tabla baja de lo que piden sus columnas fijas, 536 px, y
     // sin mínimo `table-fixed` le quitaba el sitio al nombre —0 px al 125 % en la ventana mínima,
     // medido—, que es lo que identifica la fila. El Tier 11 (E) lo resolvió con un ancho mínimo de
     // 620 px y scroll horizontal, y lo que quedaba detrás del scroll era Kill: la acción para la
@@ -297,16 +306,16 @@ export function ProcessTable({
     // **Ahora, antes de recortar el nombre o esconder Kill, se van las columnas secundarias**,
     // según el ancho del cuerpo de la vista (`@container`, en `App.tsx`): por debajo de 660 px,
     // «Activo»; por debajo de 572, también «PID». Los dos siguen en el menú de la fila. Con las dos
-    // fuera las fijas suman 368, y el mínimo son esas más 100 para el nombre: si ni así cabe —el
+    // fuera las fijas suman 384, y el mínimo son esas más 100 para el nombre: si ni así cabe —el
     // 150 % y el 200 %—, hay scroll horizontal y **Kill se queda pegado a la derecha**.
     //
-    // Y por arriba, `max-w-270`, 1080 px (T14-19): las columnas fijas suman 520 y el nombre, la única que crece,
-    // se queda en 560 como mucho. Sin tope, a 1920 medía 1.177 px y entre «node.exe» y su puerto
+    // Y por arriba, `max-w-270`, 1080 px (T14-19): las columnas fijas suman 536 y el nombre, la única que crece,
+    // se queda en 544 como mucho. Sin tope, a 1920 medía 1.177 px y entre «node.exe» y su puerto
     // había una franja vacía que el ojo cruzaba fila a fila. El sitio que sobra queda en blanco a la
     // derecha, como en el Administrador de tareas. A 1000×680 y a 900×480 no llega al tope.
     <table
       ref={tablaRef}
-      className="w-full min-w-117 max-w-270 table-fixed text-sm"
+      className="w-full min-w-121 max-w-270 table-fixed text-sm"
       aria-describedby={TECLAS_ID}
     >
       {/* Sin esto la tabla se anuncia como "tabla, 8 columnas" y nada mas. `sr-only` porque el
@@ -323,8 +332,9 @@ export function ProcessTable({
         Cada ancho sale de medir lo que pide la columna en la app, en español —el idioma con los
         rótulos más largos—, con la flecha de orden visible y el relleno: Puerto lo marca su
         encabezado (91), PID un PID de 6 cifras, CPU y RAM su cifra más larga sobre la barra
-        (ver `UsageBar`) y Activo su encabezado (87). Suman 520: al nombre le quedan 157 px en
-        la ventana mínima y 257 en la de fábrica, y es la única columna que crece.
+        (ver `UsageBar`) y Activo su encabezado (87); la de Kill, el botón y el «⋯» de T14-09. Suman
+        536: al nombre le quedan 141 px en la ventana mínima y 241 en la de fábrica, y es la única
+        columna que crece.
       */}
       <colgroup>
         <col className="w-9" />
@@ -334,7 +344,7 @@ export function ProcessTable({
         <col className="w-19" />
         <col className="w-22" />
         <col className="w-22 @max-[659px]:hidden" />
-        <col className="w-19" />
+        <col className="w-23" />
       </colgroup>
       <thead className="sticky top-0 z-10 bg-background text-xs text-muted-foreground">
         <tr>
@@ -380,7 +390,7 @@ export function ProcessTable({
             align="right"
             className="@max-[659px]:hidden"
           />
-          <th scope="col" className={`px-5 py-2 ${KILL_PEGADO}`}>
+          <th scope="col" className={`py-2 pr-5 pl-2 ${KILL_PEGADO}`}>
             <span className="sr-only">{t.tabla.acciones}</span>
           </th>
         </tr>
@@ -588,7 +598,7 @@ export function ProcessTable({
                     {formatUptime(p.runTimeSecs)}
                   </td>
 
-                  <td className={`px-5 py-2 text-right ${KILL_PEGADO}`}>
+                  <td className={`py-2 pr-5 pl-2 text-right whitespace-nowrap ${KILL_PEGADO}`}>
                     {/* Neutro, y rojo solo con la fila bajo el puntero o con el foco dentro (Tier 11,
                         D5). Un botón rojo por fila eran veinte manchas rojas compitiendo con los
                         puertos, que son lo que se viene a mirar; el rojo lleno queda para Nuke All.
@@ -616,6 +626,35 @@ export function ProcessTable({
                     >
                       {t.tabla.kill}
                     </Button>
+                    {/* El menú de la fila, a la vista (T14-09): solo salía con clic derecho o
+                        Mayús+F10, y nada decía que existiera. Lo abre con el mismo evento que el
+                        clic derecho, en la esquina del botón, para que sea el mismo menú y no una
+                        copia que se desincronice. Fuera del tabulador, como Kill: con teclado ya
+                        está Mayús+F10 desde la fila. */}
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      className="ml-1 text-muted-foreground"
+                      aria-label={t.tabla.masAcciones(p.name, p.pid)}
+                      title={t.tabla.masAccionesTitulo}
+                      aria-haspopup="menu"
+                      tabIndex={-1}
+                      data-mas
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        e.currentTarget.closest("tr")?.dispatchEvent(
+                          new window.MouseEvent("contextmenu", {
+                            bubbles: true,
+                            cancelable: true,
+                            button: 2,
+                            clientX: r.left,
+                            clientY: r.bottom,
+                          }),
+                        );
+                      }}
+                    >
+                      <EllipsisIcon />
+                    </Button>
                   </td>
                 </ContextMenuTrigger>
 
@@ -629,6 +668,25 @@ export function ProcessTable({
                       {t.tabla.ficha(p.pid, formatUptime(p.runTimeSecs))}
                     </ContextMenuLabel>
                   </ContextMenuGroup>
+                  {/* Lo primero, encima de los «Copiar» (T14-09): copiar la URL era para pegarla en
+                      el navegador, y esta lo hace de una vez. El primer puerto, como «Copiar URL».
+                      Con el permiso `opener:default`, que ya abre `http://*`: no se amplía. */}
+                  {p.ports.length > 0 && onOpenUrl && (
+                    <ContextMenuItem onClick={() => onOpenUrl(`http://localhost:${p.ports[0]}`)}>
+                      <ExternalLinkIcon />
+                      {t.tabla.abrirUrl(`http://localhost:${p.ports[0]}`)}
+                    </ContextMenuItem>
+                  )}
+                  {/* La carpeta del proyecto, en el Explorador (T14-10): con dos proyectos que se
+                      llaman igual en sitios distintos, la fila no dice cuál es cuál. Sin carpeta
+                      —un proceso elevado con la app sin elevar—, apagada y con el motivo en la
+                      propia entrada: escondida, no se sabría que existe. */}
+                  {onOpenFolder && (
+                    <ContextMenuItem disabled={!p.project} onClick={() => onOpenFolder(p.pid)}>
+                      <FolderOpenIcon />
+                      {p.project ? t.tabla.abrirCarpeta(p.project) : t.tabla.sinCarpeta}
+                    </ContextMenuItem>
+                  )}
                   <ContextMenuItem
                     onClick={() => onCopy(String(p.pid), `PID ${p.pid}`)}
                   >

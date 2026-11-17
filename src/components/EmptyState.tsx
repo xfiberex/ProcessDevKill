@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { EyeIcon, FilterXIcon, SettingsIcon } from "lucide-react";
 import { Marcado, useT } from "../i18n";
+import { puertoExacto } from "../lib/busqueda";
 import type { PortOwner } from "../types";
 import { Button } from "@/components/ui/button";
 
@@ -19,12 +20,10 @@ type EmptyStateProps = {
   onVigilar?: (nombre: string) => void;
 };
 
-/** El puerto que se busca, si lo escrito es uno: de 1 a 65535 y solo cifras. */
+/** El puerto que se busca, si lo escrito es uno: de 1 a 65535 y solo cifras, o `:3000` (T14-08). */
 function puertoBuscado(query: string | undefined): number | null {
   const q = query?.trim() ?? "";
-  if (!/^\d{1,5}$/.test(q)) return null;
-  const n = Number(q);
-  return n >= 1 && n <= 65535 ? n : null;
+  return /^\d{1,5}$/.test(q) ? puertoExacto(`:${q}`) : puertoExacto(q);
 }
 
 /**

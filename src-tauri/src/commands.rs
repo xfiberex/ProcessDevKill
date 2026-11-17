@@ -153,6 +153,31 @@ pub fn who_listens(port: u16) -> Option<ports::PortOwner> {
     ports::who_listens(port)
 }
 
+/// Abre en el Explorador la carpeta de trabajo de un proceso vigilado (T14-10).
+///
+/// Como `open_log_dir`, lo abre Rust: el permiso `opener:allow-open-path` de la ventana está
+/// acotado a los dos avisos legales, y la ruta no sale de aquí. La ventana solo manda el PID, y
+/// `carpeta_de_trabajo` lo valida como el cierre.
+#[tauri::command]
+pub fn open_project_dir(app: AppHandle, state: State<'_, AppState>, pid: u32) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+
+    // Antes de bloquear `sys`, como en el cierre: los dos candados nunca se anidan.
+    let custom = state.custom_names();
+    let lang = state.language();
+    let carpeta = {
+        let mut sys = state
+            .sys
+            .lock()
+            .map_err(|_| textos::de(lang).estado_corrupto.to_string())?;
+        crate::processes::carpeta_de_trabajo(&mut sys, &custom, pid)
+            .map_err(|f| textos::fallo_carpeta(lang, &f))?
+    };
+    app.opener()
+        .open_path(carpeta.to_string_lossy(), None::<&str>)
+        .map_err(|e| textos::carpeta_no_abierta(lang, &e.to_string()))
+}
+
 #[tauri::command]
 pub fn get_history(state: State<'_, AppState>) -> Vec<HistoryEntry> {
     state.storage.load_history()

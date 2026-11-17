@@ -112,6 +112,8 @@ mod tests {
             error: None,
             freed_ports: vec![3000],
             name: "node.exe".into(),
+            script: None,
+            project: None,
         };
         let texto = mensaje(Language::Es, &[(42, "node.exe".into(), 3072.0)], &[&outcome], 2048);
 
@@ -132,6 +134,8 @@ mod tests {
             error: None,
             freed_ports: vec![],
             name: "node.exe".into(),
+            script: None,
+            project: None,
         };
         let dos = KillOutcome {
             pid: 2,
@@ -139,6 +143,8 @@ mod tests {
             error: None,
             freed_ports: vec![],
             name: "python.exe".into(),
+            script: None,
+            project: None,
         };
         let texto = mensaje(
             Language::Es,

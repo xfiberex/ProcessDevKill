@@ -266,6 +266,15 @@ export const es = {
     copiarPuertos: (n: number): string =>
       n === 1 ? "Copiar puerto" : "Copiar puertos",
     copiarUrl: (url: string) => `Copiar ${url}`,
+    /** La entrada que abre el puerto en el navegador (T14-09). */
+    abrirUrl: (url: string) => `Abrir ${url}`,
+    /** La carpeta del proyecto, en el Explorador (T14-10). */
+    abrirCarpeta: (proyecto: string) => `Abrir la carpeta «${proyecto}»`,
+    /** La misma entrada, apagada: sin carpeta, casi siempre porque el proceso corre elevado. */
+    sinCarpeta: "Abrir la carpeta (Windows no deja leerla)",
+    /** El «⋯» de la fila: abre su menú. Con el nombre y el PID, como Kill, para saber de qué fila. */
+    masAcciones: (name: string, pid: number) => `Más acciones de ${name}, PID ${pid}`,
+    masAccionesTitulo: "Más acciones (o clic derecho en la fila)",
     /** Lo que se nombra en el toast «Copiado: …» al copiar los puertos de una fila. */
     quePuertos: (lista: number[]): string =>
       lista.length === 1 ? `puerto ${lista[0]}` : `puertos ${puertos(lista)}`,
@@ -474,6 +483,8 @@ export const es = {
       proyecto ? `${nombre} de ${proyecto} (PID ${pid})` : `${nombre} (PID ${pid})`,
     ambitoTodos: "todos los procesos de desarrollo activos",
     ambitoFiltrados: "todos los procesos de la lista filtrada",
+    /** Detrás de la lista del diálogo de un lote, cuando no caben todos (T14-07). */
+    listaMas: (n: number): string => `y ${n} más`,
     /** Se añade al mensaje cuando el lote deja fuera a alguno: que no parezca que se olvidó. */
     protegidosFuera: (n: number): string =>
       n === 1
@@ -510,6 +521,7 @@ export const es = {
         : `Puertos ${puertos(lista)} liberados`,
     copiado: (que: string) => `Copiado: ${que}`,
     noSePudoCopiar: (e: string) => `No se pudo copiar: ${e}`,
+    noSePudoAbrir: (url: string, e: string) => `No se pudo abrir ${url}: ${e}`,
     historialNoVaciado: "No se pudo vaciar el historial",
     hayVersion: (version: string) => `ProcessDevKill v${version} disponible`,
     hayVersionComo: "Ábrelo en Ajustes para descargarlo e instalarlo.",
@@ -827,6 +839,11 @@ export const en: Catalogo = {
     copiarNombre: "Copy name",
     copiarPuertos: (n) => (n === 1 ? "Copy port" : "Copy ports"),
     copiarUrl: (url) => `Copy ${url}`,
+    abrirUrl: (url) => `Open ${url}`,
+    abrirCarpeta: (proyecto) => `Open the “${proyecto}” folder`,
+    sinCarpeta: "Open the folder (Windows does not allow reading it)",
+    masAcciones: (name, pid) => `More actions for ${name}, PID ${pid}`,
+    masAccionesTitulo: "More actions (or right-click the row)",
     filaLabel: (nombre, detalle, lista, pid, protegido) =>
       [
         nombre,
@@ -976,6 +993,7 @@ export const en: Catalogo = {
       proyecto ? `${nombre} in ${proyecto} (PID ${pid})` : `${nombre} (PID ${pid})`,
     ambitoTodos: "every active development process",
     ambitoFiltrados: "every process in the filtered list",
+    listaMas: (n) => `and ${n} more`,
     protegidosFuera: (n) =>
       n === 1
         ? "The protected process in the list is left alone."
@@ -1003,6 +1021,7 @@ export const en: Catalogo = {
         : `Ports ${puertos(lista)} freed`,
     copiado: (que) => `Copied: ${que}`,
     noSePudoCopiar: (e) => `Could not copy: ${e}`,
+    noSePudoAbrir: (url, e) => `Could not open ${url}: ${e}`,
     historialNoVaciado: "The history could not be cleared",
     hayVersion: (version) => `ProcessDevKill v${version} available`,
     hayVersionComo: "Go to Settings to download and install it.",

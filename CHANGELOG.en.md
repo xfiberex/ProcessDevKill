@@ -14,6 +14,27 @@ are tasks from the [ROADMAP](ROADMAP.md).
 
 ## [Unreleased]
 
+### Added
+- **Each row’s menu opens the port in the browser**: “Open http://localhost:3000” is its first
+  entry, above the copy ones. (T14-09)
+- **And it opens the project folder in File Explorer**: “Open the ‘tienda-api’ folder.” If Windows
+  does not allow reading it — a process running as administrator, with the app not elevated — the
+  entry is disabled and says so. (T14-10)
+- **A “⋯” button next to Kill opens that same menu**, which until now only appeared with a
+  right-click or Shift+F10, and nothing said it was there. (T14-09)
+- **Searching for `:3000`, with the colon, finds only port 3000**: without it, “3000” also finds
+  port 30001 and PID 13000, as before. (T14-08)
+- **History says which project each process belonged to**: under “node.exe” come its folder and
+  its script, as in Processes, and the summary of a batch names the folders (“tienda-api ×3 ·
+  mi-web”). What was closed before this version still shows as it always did. (T14-11)
+
+### Changed
+- **The dialog for closing several processes says which ones**: each with its folder, its script,
+  and its ports, up to six and “and 20 more” after them. With only one, it names it in the
+  sentence; with a filter that left one, it said “This will close every process in the filtered
+  list.” (T14-07)
+
+
 ## [1.11.0] — 2026-11-17
 
 A more Windows-like Processes view: it starts sorted by port, tells you who holds a port, works

@@ -3,6 +3,7 @@ import { MotionConfig } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { toast } from "@/lib/avisos";
 import { SYSTEM_USAGE } from "./types";
 import type { HistoryEntry, SystemUsage } from "./types";
@@ -210,6 +211,22 @@ export default function App() {
     }
   }
 
+  async function abrirCarpeta(pid: number) {
+    try {
+      await invoke("open_project_dir", { pid });
+    } catch (e) {
+      toast.error(String(e));
+    }
+  }
+
+  async function abrirUrl(url: string) {
+    try {
+      await openUrl(url);
+    } catch (e) {
+      toast.error(t.avisos.noSePudoAbrir(url, String(e)));
+    }
+  }
+
   async function restartAsAdmin() {
     try {
       // Si se aprueba el UAC, Rust lanza la elevada y cierra esta: no hay nada más que hacer. Si
@@ -312,7 +329,7 @@ export default function App() {
               onRefresh={lista.refresh}
               onNuke={() =>
                 askNuke(
-                  cerrablesVisibles.map((p) => p.pid),
+                  cerrablesVisibles,
                   lista.filtrada ? t.confirmar.ambitoFiltrados : t.confirmar.ambitoTodos,
                   visible.length - cerrablesVisibles.length,
                 )
@@ -380,8 +397,10 @@ export default function App() {
                   onToggleAll={lista.toggleAll}
                   onSelect={lista.select}
                   onKill={(pid) => killMany([pid])}
-                  onAskKill={(p) => askNuke([p.pid], t.confirmar.ambitoUno(p.name, p.pid, p.project), 0)}
+                  onAskKill={(p) => askNuke([p], "", 0)}
                   onCopy={copyToClipboard}
+                  onOpenUrl={abrirUrl}
+                  onOpenFolder={abrirCarpeta}
                   onProtect={protegerFila}
                   onFreezeChange={lista.alCongelar}
                   onSinFilas={() => buscadorRef.current?.focus()}
@@ -396,7 +415,7 @@ export default function App() {
               closable={cerrablesSeleccionados.length}
               onClose={() =>
                 askNuke(
-                  cerrablesSeleccionados.map((p) => p.pid),
+                  cerrablesSeleccionados,
                   t.confirmar.ambitoSeleccionados(cerrablesSeleccionados.length),
                   selectedVisible.length - cerrablesSeleccionados.length,
                 )

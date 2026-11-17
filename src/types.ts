@@ -64,6 +64,12 @@ export type HistoryEntry = {
   freedPorts: number[];
   killedAt: number;
   source: KillSource;
+  /**
+   * El script y la carpeta del proceso (T14-11). Ausentes, no `null`, en lo que se cerró antes de
+   * que el historial los guardara y cuando el proceso no los tenía: Rust no los escribe si faltan.
+   */
+  script?: string;
+  project?: string;
 };
 
 /** Espejo de `ServiceFamily` en src-tauri/src/services.rs. */

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { toast } from "@/lib/avisos";
+import { coincide } from "../lib/busqueda";
 import { DEFAULT_SORT, FIRST_DIR, freezeOrder, sortProcesses } from "../lib/sort";
 import type { SortKey } from "../lib/sort";
 import { PROCESSES_UPDATED } from "../types";
@@ -65,19 +66,9 @@ export function useProcessList() {
   }, [refresh]);
 
   const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return processes.filter((p) => {
-      if (filter !== "all" && p.runtime !== filter) return false;
-      if (!needle) return true;
-      return (
-        p.name.toLowerCase().includes(needle) ||
-        // La segunda línea de la fila también se busca: es lo que distingue a trece `node.exe`.
-        (p.script?.toLowerCase().includes(needle) ?? false) ||
-        (p.project?.toLowerCase().includes(needle) ?? false) ||
-        String(p.pid).includes(needle) ||
-        p.ports.some((port) => String(port).includes(needle))
-      );
-    });
+    return processes.filter(
+      (p) => (filter === "all" || p.runtime === filter) && coincide(p, query),
+    );
   }, [processes, filter, query]);
 
   const ordenados = useMemo(() => {

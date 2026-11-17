@@ -138,6 +138,13 @@ describe("una búsqueda de puerto sin filas", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("«:3000», la búsqueda del puerto exacto, también pregunta quién lo tiene (T14-08)", async () => {
+    pintar({ query: ":3000" });
+
+    expect(await screen.findByText(/El puerto 3000 lo tiene wslrelay\.exe/)).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith("who_listens", { port: 3000 });
+  });
+
   it("lo que no es un puerto no se le pregunta a Rust", async () => {
     pintar({ query: "node" });
     pintar({ query: "70000" });

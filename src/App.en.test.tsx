@@ -181,7 +181,20 @@ describe("la ventana en inglés", () => {
     expect(
       within(dialogo).getByText("The protected process in the list is left alone."),
     ).toBeInTheDocument();
+    // T14-07: dice cuáles, con su carpeta.
+    expect(within(dialogo).getAllByRole("listitem")).toHaveLength(2);
     expect(textoDeLaVentana()).not.toMatch(DEL_ESPANOL);
+  });
+
+  it("con uno seleccionado, el diálogo lo nombra en singular (T14-07)", async () => {
+    const user = await montar();
+
+    await user.click(screen.getByLabelText("Select PID 100"));
+    await user.click(screen.getByRole("button", { name: /^Close the selected process/ }));
+
+    const dialogo = await screen.findByRole("alertdialog");
+    expect(dialogo).toHaveTextContent("This will close node.exe in web (PID 100). The process is closed");
+    expect(within(dialogo).queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("la vista de Servicios, con lo que la app ha cambiado", async () => {

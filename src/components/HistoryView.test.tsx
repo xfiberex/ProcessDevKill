@@ -212,3 +212,31 @@ describe("la hora exacta, en el idioma de la app", () => {
     );
   });
 });
+
+/** T14-11. El Historial no decía de qué proyecto era cada proceso. */
+describe("el proyecto de cada cierre", () => {
+  it("un cierre nuevo enseña su carpeta y su script debajo del nombre", () => {
+    pintar([entrada({ project: "tienda-api", script: "server.js" })]);
+
+    expect(screen.getByText("tienda-api · server.js")).toBeInTheDocument();
+  });
+
+  it("uno de antes, sin esos campos, sale como siempre: sin segunda línea", () => {
+    pintar([entrada({ pid: 42 })]);
+
+    const fila = screen.getByText("node.exe").closest("td")!;
+    expect(fila.children).toHaveLength(1);
+    expect(fila).toHaveTextContent(/^node\.exe$/);
+  });
+
+  it("el resumen de una tanda nombra las carpetas, y lo que no la tiene, por su nombre", () => {
+    pintar([
+      entrada({ pid: 1, project: "tienda-api" }),
+      entrada({ pid: 2, project: "tienda-api" }),
+      entrada({ pid: 3, project: "mi-web" }),
+      entrada({ pid: 4, name: "python.exe" }),
+    ]);
+
+    expect(screen.getByText("tienda-api ×2 · mi-web · python.exe")).toBeInTheDocument();
+  });
+});

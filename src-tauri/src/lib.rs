@@ -286,6 +286,7 @@ pub fn run() {
             commands::get_history,
             commands::clear_history,
             commands::who_listens,
+            commands::open_project_dir,
             // Los del actualizador viven en `update`, junto a la logica en la que
             // delegan y a la guardia de rutas que protege a `install_update`.
             update::check_update,
@@ -355,6 +356,8 @@ mod tests {
             error: Some("boom".into()),
             freed_ports: vec![3000],
             name: "node.exe".into(),
+            script: None,
+            project: None,
         })
         .expect("KillOutcome deberia serializar");
         for clave in ["pid", "killed", "error", "freedPorts", "name"] {
@@ -370,6 +373,8 @@ mod tests {
             freed_ports: vec![3000],
             killed_at: 1_700_000_000_000,
             source: KillSource::Hotkey,
+            script: None,
+            project: None,
         })
         .expect("HistoryEntry deberia serializar");
         for clave in ["pid", "name", "freedPorts", "killedAt", "source"] {

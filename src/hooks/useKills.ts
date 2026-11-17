@@ -3,7 +3,16 @@ import { invoke } from "@tauri-apps/api/core";
 import { toast } from "@/lib/avisos";
 import type { Catalogo } from "../i18n";
 import type { ConfirmRequest } from "../components/ConfirmDialog";
-import type { KillOutcome } from "../types";
+import type { KillOutcome, ProcessInfo } from "../types";
+
+/** Seis líneas caben en el diálogo con la ventana mínima (900×480) sin que haga scroll. */
+const MAXIMO_EN_LISTA = 6;
+
+/** «mi-web · vite · :3000, :5173»: lo mismo que la segunda línea de la fila, más sus puertos. */
+function detalleDe(p: ProcessInfo): string {
+  const puertos = p.ports.map((n) => `:${n}`).join(", ");
+  return [p.project, p.script, puertos].filter(Boolean).join(" · ");
+}
 
 type UseKillsParams = {
   t: Catalogo;
@@ -78,10 +87,26 @@ export function useKills({ t, elevated, confirmar, onCerrados, proyectoDe }: Use
     }
   }
 
-  function askNuke(pids: number[], ambito: string, protegidosFuera: number) {
+  /**
+   * Pide confirmación para cerrar `procesos`. Con uno solo se nombra en la frase, sea cual sea el
+   * ámbito: «Se cerrará todos los procesos de la lista filtrada», con un filtro que dejaba uno,
+   * mezclaba singular y plural (T14-07). Con varios, la frase dice el ámbito y la lista, cuáles.
+   */
+  function askNuke(procesos: ProcessInfo[], ambito: string, protegidosFuera: number) {
+    const pids = procesos.map((p) => p.pid);
+    const uno = procesos.length === 1 ? procesos[0] : null;
+    const enLista = uno ? [] : procesos.slice(0, MAXIMO_EN_LISTA);
     confirmar({
       title: t.confirmar.cerrarTitulo(pids.length),
-      message: t.confirmar.cerrarMensaje(pids.length, ambito),
+      message: t.confirmar.cerrarMensaje(
+        pids.length,
+        uno ? t.confirmar.ambitoUno(uno.name, uno.pid, uno.project) : ambito,
+      ),
+      lista: enLista.map((p) => ({ titulo: p.name, detalle: detalleDe(p) || undefined })),
+      listaMas:
+        procesos.length > enLista.length && !uno
+          ? t.confirmar.listaMas(procesos.length - enLista.length)
+          : undefined,
       note:
         protegidosFuera > 0 ? t.confirmar.protegidosFuera(protegidosFuera) : undefined,
       confirmLabel: t.confirmar.cerrarBoton(pids.length),

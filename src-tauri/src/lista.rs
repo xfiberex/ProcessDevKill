@@ -139,6 +139,8 @@ pub(crate) fn kill_and_record(
             freed_ports: o.freed_ports.clone(),
             killed_at,
             source,
+            script: o.script.clone(),
+            project: o.project.clone(),
         })
         .collect();
     if let Err(e) = state.storage.append_history(entries) {

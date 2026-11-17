@@ -347,12 +347,64 @@ describe("boton destructivo", () => {
 
     const dialogo = await screen.findByRole("alertdialog");
     expect(within(dialogo).getByText("Cerrar 1 proceso")).toBeInTheDocument();
+    // Con uno solo, se nombra en la frase (T14-07): sin lista debajo, que diría lo mismo.
     expect(
-      within(dialogo).getByText(/Se cerrará el proceso seleccionado/),
+      within(dialogo).getByText(/Se cerrará node\.exe \(PID 100\)\. El proceso se cierra/),
     ).toBeInTheDocument();
+    expect(within(dialogo).queryByRole("list")).not.toBeInTheDocument();
     expect(
       within(dialogo).getByRole("button", { name: "Cerrar proceso" }),
     ).toBeInTheDocument();
+  });
+
+  /**
+   * T14-07. «Se cerrará todos los procesos de la lista filtrada»: con un filtro que dejaba uno,
+   * el verbo iba en singular y el ámbito en plural.
+   */
+  it("con un filtro que deja uno, Nuke nombra ese proceso y concuerda", async () => {
+    const user = await montar();
+
+    await user.type(buscador(), "python");
+    await user.click(screen.getByRole("button", { name: /^Nuke filtrados/ }));
+
+    const dialogo = await screen.findByRole("alertdialog");
+    expect(dialogo).toHaveTextContent("Se cerrará python.exe (PID 300).");
+    expect(dialogo).not.toHaveTextContent("todos los procesos");
+  });
+
+  it("el diálogo de un lote nombra cada proceso con su carpeta, su script y sus puertos", async () => {
+    const user = await montar([
+      proceso({ pid: 100, name: "node.exe", project: "mi-web", script: "vite", ports: [5173] }),
+      proceso({ pid: 200, name: "node.exe", project: "tienda-api", script: "server.js", ports: [3000, 3001] }),
+      proceso({ pid: 300, name: "python.exe", runtime: "python", ports: [] }),
+    ]);
+
+    await user.click(screen.getByRole("button", { name: "Nuke All" }));
+
+    const dialogo = await screen.findByRole("alertdialog");
+    const lineas = within(within(dialogo).getByRole("list")).getAllByRole("listitem");
+    expect(lineas.map((l) => l.textContent)).toEqual([
+      "node.exe · mi-web · vite · :5173",
+      "node.exe · tienda-api · server.js · :3000, :3001",
+      "python.exe",
+    ]);
+    // Sigue siendo la descripción del diálogo: lo que lee el lector de pantalla al abrirlo.
+    const descripcion = document.getElementById(dialogo.getAttribute("aria-describedby")!)!;
+    expect(descripcion).toHaveTextContent("node.exe · tienda-api · server.js · :3000, :3001");
+  });
+
+  it("con 26 procesos enseña seis y cuántos quedan", async () => {
+    const muchos = Array.from({ length: 26 }, (_, i) =>
+      proceso({ pid: 1000 + i, name: `n${i}.exe`, ports: [] }),
+    );
+    const user = await montar(muchos);
+
+    await user.click(screen.getByRole("button", { name: "Nuke All" }));
+
+    const dialogo = await screen.findByRole("alertdialog");
+    const lineas = within(within(dialogo).getByRole("list")).getAllByRole("listitem");
+    expect(lineas).toHaveLength(7);
+    expect(lineas[6]).toHaveTextContent("y 20 más");
   });
 
   it("usa el plural con varios", async () => {

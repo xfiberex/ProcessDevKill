@@ -160,6 +160,11 @@ function Puertos({ lista }: { lista: number[] }) {
   );
 }
 
+/** «tienda-api · server.js», o vacío en lo que se cerró antes de que se guardara (T14-11). */
+function detalleDe(e: HistoryEntry): string {
+  return [e.project, e.script].filter(Boolean).join(" · ");
+}
+
 /** Un proceso cerrado. Suelto, o dentro de una tanda abierta (`dentro`), sin repetir hora ni origen. */
 function Fila({
   entrada,
@@ -175,7 +180,15 @@ function Fila({
   return (
     <tr className={dentro ? "bg-muted/30" : "border-t border-border"}>
       <td className="px-5 py-2 text-muted-foreground tabular-nums">{cuando}</td>
-      <td className={`truncate py-2 pr-3 ${dentro ? "pl-10" : "pl-3"}`}>{entrada.name}</td>
+      {/* Con su segunda línea, como en Procesos (T14-11): «node.exe» a secas no decía de qué
+          proyecto era, y si no liberó el puerto no había forma de saber qué se cerró. La carpeta
+          antes que el script, por lo mismo que allí (T14-32). */}
+      <td className={`py-2 pr-3 ${dentro ? "pl-10" : "pl-3"}`}>
+        <span className="block truncate">{entrada.name}</span>
+        {detalleDe(entrada) && (
+          <span className="block truncate text-xs text-muted-foreground">{detalleDe(entrada)}</span>
+        )}
+      </td>
       <td className="px-3 py-2 text-right font-mono text-xs text-muted-foreground">
         {entrada.pid}
       </td>
@@ -206,9 +219,14 @@ function FilasDeTanda({
   ahora: number;
   t: Catalogo;
 }) {
-  // «node.exe ×8 · dotnet.exe ×4»: de qué era la tanda, sin tener que abrirla.
+  // «tienda-api ×3 · mi-web · python.exe»: de qué era la tanda, sin tener que abrirla. Por la
+  // carpeta cuando la hay (T14-11): «node.exe ×8» decía lo mismo de cualquier tanda; lo cerrado
+  // antes de que se guardara, y lo que no tenía carpeta, sigue por el nombre.
   const cuenta = new Map<string, number>();
-  for (const e of tanda.entries) cuenta.set(e.name, (cuenta.get(e.name) ?? 0) + 1);
+  for (const e of tanda.entries) {
+    const clave = e.project ?? e.name;
+    cuenta.set(clave, (cuenta.get(clave) ?? 0) + 1);
+  }
   const resumen = [...cuenta].map(([nombre, n]) => (n > 1 ? `${nombre} ×${n}` : nombre)).join(" · ");
 
   return (

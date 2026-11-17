@@ -13,6 +13,7 @@ import {
   ZOMBIE_MIN_MINUTES,
 } from "./types";
 import type {
+  HistoryEntry,
   Language,
   PortOwner,
   ServiceFamily,
@@ -83,6 +84,30 @@ describe("el contrato con Rust", () => {
     );
 
     const muestra: PortOwner = { pid: 0, name: "", watchable: false };
+
+    expect(campos.sort()).toEqual(Object.keys(muestra).sort());
+  });
+
+  /** T14-11: el script y la carpeta, opcionales en los dos lados. */
+  it("mantiene los campos de HistoryEntry que guarda storage.rs", () => {
+    const rust = leerRust("storage.rs");
+    const bloque = rust.match(/pub struct HistoryEntry\s*\{([^}]+)\}/);
+    expect(bloque, "no se encontro el struct HistoryEntry").not.toBeNull();
+    const campos = [...bloque![1].matchAll(/^\s*pub (\w+):/gm)].map((m) =>
+      m[1].replace(/_(\w)/g, (_, letra: string) => letra.toUpperCase()),
+    );
+    expect(bloque![1]).toMatch(/pub script:\s*Option<String>/);
+    expect(bloque![1]).toMatch(/pub project:\s*Option<String>/);
+
+    const muestra: Required<HistoryEntry> = {
+      pid: 0,
+      name: "",
+      freedPorts: [],
+      killedAt: 0,
+      source: "window",
+      script: "",
+      project: "",
+    };
 
     expect(campos.sort()).toEqual(Object.keys(muestra).sort());
   });

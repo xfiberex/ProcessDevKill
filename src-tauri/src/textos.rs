@@ -250,6 +250,29 @@ pub fn fallo_cierre(lang: Language, fallo: &crate::processes::FalloCierre) -> St
     }
 }
 
+/// Por qué no se abrió la carpeta de un proceso desde su fila (T14-10).
+pub fn fallo_carpeta(lang: Language, fallo: &crate::processes::FalloCarpeta) -> String {
+    use crate::processes::FalloCarpeta as F;
+
+    match (lang, fallo) {
+        (Language::Es, F::NoExiste { pid }) => format!("El proceso {pid} ya no existe"),
+        (Language::Es, F::NoVigilado { name }) => {
+            format!("{name} no es un proceso de desarrollo vigilado")
+        }
+        (Language::Es, F::SinCarpeta { name }) => format!(
+            "Windows no deja leer la carpeta de {name}: si corre como administrador, abre la app como administrador"
+        ),
+
+        (Language::En, F::NoExiste { pid }) => format!("Process {pid} no longer exists"),
+        (Language::En, F::NoVigilado { name }) => {
+            format!("{name} is not a watched development process")
+        }
+        (Language::En, F::SinCarpeta { name }) => format!(
+            "Windows does not allow reading the folder of {name}: if it runs as administrator, run the app as administrator"
+        ),
+    }
+}
+
 /// No se pudo guardar un archivo de datos (ajustes, historial).
 pub fn no_se_guardo(lang: Language, fallo: &crate::storage::FalloGuardado) -> String {
     let (ruta, detalle) = (fallo.ruta.display(), &fallo.detalle);

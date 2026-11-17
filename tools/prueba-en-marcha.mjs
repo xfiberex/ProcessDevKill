@@ -277,6 +277,9 @@ async function listaYCierre(cdp) {
     exigir(ultima?.pid === servidor.pid, "la última entrada del historial no es el cierre de antes");
     exigir(ultima.source === "window", `el origen es «${ultima.source}», no la ventana`);
     exigir(ultima.freedPorts.includes(servidor.puerto), "la entrada no guarda el puerto liberado");
+    // T14-11: con su carpeta y su script, que es lo que dice de qué proyecto era.
+    exigir(ultima.project === servidor.carpeta, `la entrada guarda la carpeta «${ultima.project}»`);
+    exigir(ultima.script === "app.js", `la entrada guarda el script «${ultima.script}»`);
 
     await cdp.pulsar("Historial");
     const texto = await esperar(async () => {
@@ -284,6 +287,11 @@ async function listaYCierre(cdp) {
       return t.includes(String(servidor.puerto)) && t;
     });
     exigir(texto, "la vista de Historial no enseña el puerto liberado");
+    exigir(
+      texto.includes(`${servidor.carpeta} · app.js`),
+      "la vista de Historial no enseña la carpeta y el script del cierre",
+    );
+    return `${servidor.carpeta} · app.js`;
   });
 }
 
@@ -1307,6 +1315,178 @@ async function tablaConTeclado(cdp, app) {
   });
 }
 
+/**
+ * La ventana del Explorador abierta en `dir`, si la hay, y si está sola en su marco.
+ *
+ * Con las pestañas de Windows 11, el Explorador puede abrir la carpeta como pestaña de una
+ * ventana del usuario: cerrar ese marco se llevaría sus pestañas. Por eso solo se cierra
+ * (`cerrar`) cuando la carpeta es lo único que hay en él.
+ */
+function ventanaDelExplorador(dir, cerrar = false) {
+  const script = `
+    $dir = '${dir.toLowerCase().replaceAll("'", "''")}'
+    $todas = @((New-Object -ComObject Shell.Application).Windows())
+    $suya = $todas | Where-Object {
+      try { $_.Document.Folder.Self.Path.ToLower().TrimEnd('\\') -eq $dir.TrimEnd('\\') } catch { $false }
+    } | Select-Object -First 1
+    if (-not $suya) { '{"hay":false}'; exit }
+    $mismas = @($todas | Where-Object { $_.HWND -eq $suya.HWND }).Count
+    $cerrada = $false
+    if (${cerrar ? "$true" : "$false"} -and $mismas -eq 1) { $suya.Quit(); $cerrada = $true }
+    '{"hay":true,"sola":' + ($mismas -eq 1).ToString().ToLower() + ',"cerrada":' + $cerrada.ToString().ToLower() + '}'
+  `;
+  const r = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    windowsHide: true,
+    timeout: 20_000,
+    encoding: "utf8",
+  });
+  try {
+    return JSON.parse(r.stdout.trim().split("\n").pop());
+  } catch {
+    return { hay: false, error: r.stderr || r.stdout };
+  }
+}
+
+/**
+ * T14-07 a T14-10: el lote, la búsqueda exacta, el «⋯» y la carpeta, con dos servidores del
+ * guion y la búsqueda puesta en su carpeta común. **Nada se cierra desde la ventana**: el diálogo
+ * del lote se cancela, y los servidores los cierra el guion.
+ */
+async function filaYLote(cdp) {
+  const COMUN = "pdk-envivo-lote";
+  const a = await lanzarServidor(`${COMUN}-a`);
+  const b = await lanzarServidor(`${COMUN}-b`);
+  const filas = () =>
+    cdp.js(`[...document.querySelectorAll("main tbody tr[data-pid]")].map((f) => Number(f.dataset.pid))`);
+  const buscar = (texto) =>
+    cdp.js(`(() => {
+      const campo = document.querySelector("main header input");
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, ${JSON.stringify(texto)});
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+  const escape = async () => {
+    for (const type of ["keyDown", "keyUp"]) {
+      await cdp.enviar("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    }
+  };
+
+  try {
+    await irAProcesosConFiltros(cdp);
+    const vistos = await esperar(async () => {
+      const lista = await cdp.invoke("get_processes");
+      return lista.ok && [a, b].every((s) => lista.valor.some((p) => p.pid === s.pid && p.ports.includes(s.puerto)));
+    });
+    exigir(vistos, "los dos servidores del guion no salieron en la lista con su puerto");
+
+    await paso("Buscar «:puerto» deja solo el proceso de ese puerto (T14-08)", async () => {
+      await buscar(`:${a.puerto}`);
+      const solo = await esperar(async () => {
+        const v = await filas();
+        return v.length === 1 && v[0] === a.pid && v;
+      });
+      exigir(solo, `con «:${a.puerto}» la tabla enseña ${await filas()}, no solo el PID ${a.pid}`);
+      return `:${a.puerto} → PID ${a.pid}`;
+    });
+
+    await buscar(COMUN);
+    exigir(
+      await esperar(async () => (await filas()).length === 2),
+      `con la búsqueda «${COMUN}» la tabla no enseña los dos servidores: ${await filas()}`,
+    );
+
+    await paso("El «⋯» de la fila abre su menú, con «Abrir» la URL y la carpeta (T14-09)", async () => {
+      const abierto = await cdp.js(`(() => {
+        document.querySelector('main tbody tr[data-pid="${a.pid}"] button[data-mas]')?.click();
+        return true;
+      })()`);
+      exigir(abierto, "la fila no tiene «⋯»");
+      const menu = await esperar(() =>
+        cdp.js(`(() => {
+          const m = document.querySelector('[role="menu"]');
+          return m ? [...m.querySelectorAll('[role="menuitem"]')].map((e) => e.textContent.trim()) : null;
+        })()`),
+      );
+      exigir(menu, "el «⋯» no abrió ningún menú");
+      exigir(menu[0] === `Abrir http://localhost:${a.puerto}`, `la primera entrada es «${menu[0]}»`);
+      exigir(menu.includes(`Abrir la carpeta «${a.carpeta}»`), `no sale la carpeta: ${menu.join(" | ")}`);
+      await escape();
+      exigir(
+        await esperar(async () => !(await cdp.js(`Boolean(document.querySelector('[role="menu"]'))`))),
+        "Escape no cerró el menú",
+      );
+      const paradas = await cdp.js(
+        `document.querySelectorAll('main tbody button[data-mas]:not([tabindex="-1"])').length`,
+      );
+      exigir(paradas === 0, `${paradas} «⋯» entran en el tabulador`);
+      // Abrir la URL no se pulsa: abriría el navegador del equipo de quien corre la prueba.
+      return `${menu.length} entradas; «Abrir la URL» vista, sin pulsar`;
+    });
+
+    await paso("El diálogo de un lote nombra cada proceso con su carpeta y su puerto (T14-07)", async () => {
+      await cdp.js(`(() => {
+        for (const pid of [${a.pid}, ${b.pid}]) document.querySelector('[aria-label="Seleccionar PID ' + pid + '"]').click();
+      })()`);
+      const pedido = await esperar(() =>
+        cdp.js(`(() => {
+          const b = document.querySelector('[aria-label="Cerrar los 2 procesos seleccionados"]');
+          b?.click();
+          return Boolean(b);
+        })()`),
+      );
+      exigir(pedido, "con dos marcados no sale «Cerrar los 2 procesos seleccionados» en la barra");
+      const lineas = await esperar(() =>
+        cdp.js(`(() => {
+          const d = document.querySelector('[role="alertdialog"]');
+          return d ? [...d.querySelectorAll("li")].map((l) => l.textContent) : null;
+        })()`),
+      );
+      exigir(lineas, "no se abrió el diálogo");
+      for (const s of [a, b]) {
+        exigir(
+          lineas.some((l) => l.includes(s.carpeta) && l.includes(`:${s.puerto}`)),
+          `el diálogo no nombra ${s.carpeta} con :${s.puerto}: ${lineas.join(" | ")}`,
+        );
+      }
+      return lineas.join(" | ");
+    });
+  } finally {
+    await cdp
+      .js(`(() => {
+        [...(document.querySelector('[role="alertdialog"]')?.querySelectorAll("button") ?? [])]
+          .find((b) => b.textContent.trim() === "Cancelar")?.click();
+      })()`)
+      .catch(() => {});
+    await cdp.pulsar("Quitar selección").catch(() => {});
+    await buscar("").catch(() => {});
+  }
+
+  await paso("La carpeta de un proceso del guion se abre en el Explorador; la de uno no vigilado, no (T14-10)", async () => {
+    const ajeno = lanzar("cmd.exe", ["/c", "ping", "-n", "60", "127.0.0.1"]);
+    try {
+      await dormir(400);
+      const rechazo = await cdp.invoke("open_project_dir", { pid: ajeno.pid });
+      exigir(!rechazo.ok, "abrió la carpeta de un cmd.exe, que no se vigila");
+      exigir(/no es un proceso de desarrollo vigilado/.test(String(rechazo.error)), rechazo.error);
+    } finally {
+      ajeno.kill();
+    }
+
+    const dir = path.join(TRABAJO, a.carpeta);
+    exigir(!ventanaDelExplorador(dir).hay, "ya había un Explorador abierto en la carpeta del guion");
+    const r = await cdp.invoke("open_project_dir", { pid: a.pid });
+    exigir(r.ok, r.error);
+    const vista = await esperar(() => ventanaDelExplorador(dir).hay, { ms: 8_000 });
+    exigir(vista, `el comando dijo que sí, pero no hay ningún Explorador en ${dir}`);
+    const cierre = ventanaDelExplorador(dir, true);
+    return cierre.cerrada
+      ? "abierta y cerrada"
+      : "abierta como pestaña de otra ventana: se deja, ciérrala a mano";
+  });
+
+  a.hijo.kill();
+  b.hijo.kill();
+}
+
 async function actualizador(cdp) {
   let nueva = null;
 
@@ -1548,6 +1728,7 @@ async function main() {
     await ventanaDeEscritorio(cdp, app);
     await avisosDeError(cdp);
     await tablaConTeclado(cdp, app);
+    await filaYLote(cdp);
     await consultaDelArranque(cdp);
     await actualizador(cdp);
 

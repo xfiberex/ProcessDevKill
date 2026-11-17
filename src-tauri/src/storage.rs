@@ -280,6 +280,13 @@ pub struct HistoryEntry {
     /// conoce la zona horaria y el idioma del usuario.
     pub killed_at: u64,
     pub source: KillSource,
+    /// El script y la carpeta del proceso, como en la fila de Procesos (T14-11). Opcionales: un
+    /// `history.json` de antes no los tiene y se tiene que seguir leyendo entero; y si faltan, no se
+    /// escriben, para que el archivo no se llene de `null`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub script: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
 }
 
 /// Un cambio de tipo de arranque hecho **por esta app**, para poder deshacerlo.
@@ -835,6 +842,55 @@ mod tests {
         assert_eq!(settings.normalized_protected(), vec!["mi-api", "node"]);
     }
 
+    /// T14-11. Un `history.json` escrito antes de que el historial guardara el script y la carpeta
+    /// se tiene que leer entero: si una entrada fallara, `read_json` tiraría el archivo y el
+    /// usuario perdería todo su historial al actualizar.
+    #[test]
+    fn un_historial_de_antes_sin_script_ni_carpeta_se_lee_entero() {
+        let storage = temp_storage("historial-antiguo");
+        std::fs::create_dir_all(&storage.dir).expect("carpeta de prueba");
+        std::fs::write(
+            storage.history_file(),
+            r#"[
+                {"pid":1,"name":"node.exe","freedPorts":[3000],"killedAt":1700000000000,"source":"window"},
+                {"pid":2,"name":"python.exe","freedPorts":[],"killedAt":1700000000001,"source":"tray"}
+            ]"#,
+        )
+        .expect("history.json de prueba");
+
+        let leido = storage.load_history();
+        assert_eq!(leido.len(), 2);
+        assert!(leido.iter().all(|e| e.script.is_none() && e.project.is_none()));
+    }
+
+    /// Y uno nuevo los guarda, y no escribe `null` cuando faltan.
+    #[test]
+    fn el_historial_guarda_el_script_y_la_carpeta() {
+        let storage = temp_storage("historial-carpeta");
+        let entrada = |pid: u32, script: Option<&str>, project: Option<&str>| HistoryEntry {
+            pid,
+            name: "node.exe".into(),
+            freed_ports: vec![],
+            killed_at: now_millis(),
+            source: KillSource::Window,
+            script: script.map(Into::into),
+            project: project.map(Into::into),
+        };
+        storage
+            .append_history(vec![
+                entrada(1, Some("server.js"), Some("tienda-api")),
+                entrada(2, None, None),
+            ])
+            .expect("guardar el historial");
+
+        let crudo = std::fs::read_to_string(storage.history_file()).expect("leer history.json");
+        assert!(!crudo.contains("null"), "no debe escribir null: {crudo}");
+        let leido = storage.load_history();
+        let con = leido.iter().find(|e| e.pid == 1).expect("la entrada 1");
+        assert_eq!(con.script.as_deref(), Some("server.js"));
+        assert_eq!(con.project.as_deref(), Some("tienda-api"));
+    }
+
     #[test]
     fn el_historial_va_del_mas_reciente_al_mas_antiguo_y_tiene_tope() {
         let storage = temp_storage("historial");
@@ -844,6 +900,8 @@ mod tests {
             freed_ports: vec![],
             killed_at: now_millis(),
             source: KillSource::Window,
+            script: None,
+            project: None,
         };
 
         storage
@@ -1066,6 +1124,8 @@ mod tests {
                                 freed_ports: vec![],
                                 killed_at: now_millis(),
                                 source: KillSource::Window,
+                                script: None,
+                                project: None,
                             }])
                             .expect("ninguna escritura debe fallar");
                     }

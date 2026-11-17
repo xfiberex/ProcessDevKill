@@ -143,6 +143,114 @@
       en «Actualizaciones», y la marca seguía en el Historial. El paso queda en el guion y se
       repite solo cuando la copia va por detrás de lo publicado. Tres pruebas de componente.
 
+- [x] **[T14-07] El diálogo de un lote no dice qué va a cerrar**
+  - **Severidad:** media · **Tipo:** problema
+  - **Ubicación:** `src/hooks/useKills.ts` (`askNuke`), `src/components/ConfirmDialog.tsx`,
+    `src/i18n.tsx:417-428`
+  - **Lo medido:** «Cerrar 3 procesos. Se cerrarán los 3 procesos seleccionados», con la tabla
+    desenfocada detrás: no se ve cuáles son, y los marcados pueden estar fuera de la vista. Con uno
+    solo y un filtro puesto, el español dice **«Se cerrará todos los procesos de la lista
+    filtrada»**: el verbo va en singular y el ámbito en plural.
+  - **Qué hacer:** que el diálogo liste lo que va a cerrar —nombre, script, carpeta y puertos—,
+    hasta seis líneas y «y 20 más» detrás. Con uno solo, nombrarlo en la frase. El foco inicial y
+    los botones no cambian.
+  - **Criterio de aceptación:** con tres procesos marcados, el diálogo los nombra a los tres con sus
+    puertos; con 26, enseña seis y cuántos quedan; con uno, la frase concuerda en los dos idiomas,
+    con prueba de cada caso. Sigue siendo la descripción del diálogo para el lector de pantalla.
+  - **Esfuerzo:** medio · **Depende de:** ninguna
+  - **Hecho el 2026-11-17.** `askNuke` recibe los procesos y no solo sus PIDs; el diálogo lleva una
+    lista dentro de su descripción —nombre, carpeta, script y puertos—, seis como mucho y «y N más».
+    Con uno solo, lo nombra en la frase con `ambitoUno`, venga del ámbito que venga.
+    - **Probado:** tres, 26 y uno, en los dos idiomas, en `App.test.tsx` y `App.en.test.tsx`; en
+      vivo, el lote de dos servidores del guion nombra a los dos con su carpeta y su puerto, y se
+      cancela.
+    - **Lo que no se probó:** el diálogo a 900×480 con seis líneas de nombre largo; se recortan
+      con `truncate`, calculado y no medido.
+
+- [x] **[T14-08] Buscar «3000» también encuentra el PID 13000**
+  - **Severidad:** baja · **Tipo:** mejora
+  - **Ubicación:** `src/hooks/useProcessList.ts` (`visible`), `src/components/ProcessesHeader.tsx:110-116`
+  - **Lo medido:** el buscador compara por trozos en el nombre, el script, la carpeta, el PID y los
+    puertos a la vez: «3000» encuentra el puerto 3000, el 30001 y el PID 13000. Y el recuento de la
+    cabecera es un número suelto, «26», o «2» con un filtro, sin decir de cuántos; Servicios dice
+    «9 servicios» y el Historial «27 cierres registrados».
+  - **Qué hacer:** `:3000` busca el puerto exacto, y nada más. El recuento pasa a «26 procesos» y,
+    con filtro o búsqueda, «2 de 26».
+  - **Criterio de aceptación:** pruebas del filtro: `:3000` no deja pasar el puerto 30001 ni el PID
+    13000; sin los dos puntos, todo sigue como ahora. El recuento dice el total cuando hay filtro,
+    en los dos idiomas, y cabe en la ventana mínima.
+  - **Esfuerzo:** bajo · **Depende de:** ninguna
+  - **Hecho el 2026-11-17, a medias por decisión.** `:3000` busca el puerto exacto (`lib/busqueda.ts`),
+    y el vacío de T14-34 también pregunta quién lo tiene. **El recuento no se cambió**: T14-35 ya lo
+    dejó en «3 de 17» con filtro y sin número en reposo, y se mantiene (CONTEXT §4, 2026-11-17).
+    - **Probado:** `busqueda.test.ts`, y en vivo `:puerto` deja solo la fila de ese servidor.
+
+- [x] **[T14-09] El menú de la fila no se descubre, y no abre el puerto en el navegador**
+  - **Severidad:** baja · **Tipo:** mejora
+  - **Ubicación:** `src/components/ProcessTable.tsx:326-351` (la celda de Kill) y `:357-414` (el menú)
+  - **Lo medido:** el menú tiene seis entradas —copiar PID, nombre, puerto y URL, proteger y
+    cerrar— y solo sale con clic derecho o Mayús+F10: nada en la fila dice que existe. La URL se
+    copia, pero no se abre, que es lo siguiente que se hace con ella.
+  - **Qué hacer:** «Abrir http://localhost:3000» encima de «Copiar», con el `opener` que ya abre el
+    repositorio desde Ajustes; se comprueba que su permiso cubre `http://localhost` sin ampliarlo. Y
+    un botón «⋯» junto a Kill que abre el mismo menú, fuera del orden de tabulación para no sumar
+    una parada por fila, y con nombre para el lector de pantalla.
+  - **Criterio de aceptación:** en vivo, con un servidor del guion, la entrada abre su URL en el
+    navegador del equipo; sin puertos, no sale. El «⋯» abre el menú con el ratón, la tabulación de
+    Procesos no gana ninguna parada, y axe sigue en cero.
+  - **Esfuerzo:** bajo · **Depende de:** ninguna
+  - **Hecho el 2026-11-17.** «Abrir http://localhost:…» es la primera entrada del menú, con
+    `openUrl`: `opener:default` ya admitía `http://*`, no se amplió nada. El «⋯» abre el mismo menú
+    lanzando el `contextmenu` en la fila, con `tabIndex={-1}`. La columna de Kill pasa de 76 a 92 px y
+    el mínimo de la tabla, de 468 a 484.
+    - **Probado:** pruebas de componente del menú y del «⋯»; en vivo, el «⋯» abre el menú con las dos
+      entradas nuevas, Escape lo cierra y ningún «⋯» entra en el tabulador.
+    - **Lo que no se probó:** abrir la URL de verdad: el guion no lo pulsa, porque abriría el
+      navegador de quien corre la prueba. Tampoco se pasó axe ni se midió el 200 % con la columna
+      más ancha.
+
+- [x] **[T14-10] Desde la fila no se puede abrir la carpeta del proyecto**
+  - **Severidad:** baja · **Tipo:** idea
+  - **Ubicación:** `src-tauri/src/processes.rs`, `src-tauri/src/commands.rs`,
+    `src/components/ProcessTable.tsx`
+  - **Lo medido:** la fila enseña el nombre de la carpeta, pero la ventana no recibe su ruta: con
+    dos proyectos llamados igual en sitios distintos no hay forma de saber cuál es cuál.
+  - **Qué hacer:** un comando de Rust que abre en el Explorador la carpeta de trabajo de un PID
+    **vigilado**, como `open_log_dir` abre la del log. La ruta no viaja a la ventana. Con la app sin
+    elevar y el proceso elevado no hay ruta: la entrada sale apagada, con el motivo.
+  - **Criterio de aceptación:** la prueba negativa: el comando se niega con un PID que no se vigila.
+    En vivo, con un servidor del guion, abre su carpeta.
+  - **Esfuerzo:** medio · **Depende de:** T14-09
+  - **Hecho el 2026-11-17.** `open_project_dir` en `commands.rs`, con `carpeta_de_trabajo` en
+    `processes.rs`: valida el PID con `classify` y lee la carpeta en Rust. Sin carpeta, la entrada
+    sale apagada y lo dice.
+    - **Probado:** la prueba negativa de Rust (el propio `cargo test` no es vigilado) y la positiva
+      con una copia de `PING.EXE`; en vivo, un `cmd.exe` se rechaza, y el servidor del guion abre
+      su carpeta en el Explorador, que el guion cierra solo si está sola en su marco.
+    - **Lo que no se probó:** el caso apagado con un proceso elevado de verdad.
+
+- [x] **[T14-11] El Historial no dice de qué proyecto era cada proceso**
+  - **Severidad:** media · **Tipo:** mejora
+  - **Ubicación:** `src-tauri/src/storage.rs:263-273` (`HistoryEntry`), `src-tauri/src/lista.rs`
+    (`kill_and_record`), `src/types.ts`, `src/components/HistoryView.tsx`
+  - **Lo medido:** una entrada guarda el PID, el nombre, los puertos, la hora y el origen. Una tanda
+    de doce se resume como «node.exe ×8 · python.exe ×2 · dotnet.exe · java.exe»: si no liberó un
+    puerto, no hay forma de saber qué se cerró. La tabla de Procesos lo resolvió con el script y la
+    carpeta (Tier 11, A2); el Historial se quedó atrás.
+  - **Qué hacer:** guardar el script y la carpeta de cada cierre, opcionales para que el
+    `history.json` de antes se siga leyendo, y pintarlos como segunda línea, igual que en Procesos.
+    El resumen de una tanda nombra las carpetas.
+  - **Criterio de aceptación:** un `history.json` sin esos campos se lee entero y sus filas salen
+    como hoy. Un cierre nuevo enseña «server.js · tienda-api»; `types.test.ts` vigila el espejo; y
+    en vivo, el cierre de un servidor del guion sale en el Historial con su carpeta.
+  - **Esfuerzo:** medio · **Depende de:** ninguna
+  - **Hecho el 2026-11-17.** `HistoryEntry` gana `script` y `project` opcionales, sin escribirse
+    cuando faltan; salen de la lectura con la que `kill_one` decide si está protegido. La fila los
+    pinta debajo del nombre, la carpeta primero (T14-32), y el resumen de una tanda va por carpeta.
+    - **Probado:** un `history.json` sin los campos se lee entero (Rust), el espejo en
+      `types.test.ts`, tres pruebas de la vista; en vivo, el cierre de un servidor del guion guarda
+      «pdk-envivo-app · app.js» y la vista lo enseña.
+
 ### Fase D — Teclado y avisos
 
 - [x] **[T14-13] Tras un Kill con el teclado, el foco se pierde**

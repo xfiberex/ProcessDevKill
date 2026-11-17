@@ -16,6 +16,26 @@ es la tarea A1 del Tier 11; `T1-01`, la tarea T1-01 de aquella revisión.
 
 ## [Sin publicar]
 
+### Añadido
+- **El menú de cada fila abre el puerto en el navegador**: «Abrir http://localhost:3000» es su
+  primera entrada, encima de las de copiar. (T14-09)
+- **Y abre la carpeta del proyecto en el Explorador**: «Abrir la carpeta “tienda-api”». Si Windows
+  no deja leerla —un proceso que corre como administrador, con la app sin elevar—, la entrada sale
+  apagada y lo dice. (T14-10)
+- **Un botón «⋯» junto a Kill abre ese mismo menú**, que hasta ahora solo salía con clic derecho o
+  Mayús+F10 y nada decía que existiera. (T14-09)
+- **Buscar `:3000`, con los dos puntos, encuentra solo el puerto 3000**: sin ellos, «3000» encuentra
+  también el puerto 30001 y el PID 13000, como hasta ahora. (T14-08)
+- **El Historial dice de qué proyecto era cada proceso**: debajo de «node.exe» salen su carpeta y
+  su script, como en Procesos, y el resumen de una tanda nombra las carpetas («tienda-api ×3 ·
+  mi-web»). Lo cerrado antes de esta versión se sigue viendo como siempre. (T14-11)
+
+### Cambiado
+- **El diálogo de cerrar varios procesos dice cuáles**: cada uno con su carpeta, su script y sus
+  puertos, hasta seis y «y 20 más» detrás. Con uno solo, lo nombra en la frase; con un filtro que
+  dejaba uno, decía «Se cerrará todos los procesos de la lista filtrada». (T14-07)
+
+
 ## [1.11.0] — 2026-11-17
 
 La vista de Procesos, más de Windows: arranca por puerto, dice quién tiene un puerto, se maneja con
