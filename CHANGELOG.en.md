@@ -14,6 +14,11 @@ are tasks from the [ROADMAP](ROADMAP.md).
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-24
+
+A more Windows-like window: it opens where you left it, its title bar follows the app’s theme, and
+the scroll bars are thin and have no arrows.
+
 ### Added
 - **The window opens where you left it**: with its size, in its place, and maximized if it was. If
   it was on a monitor you no longer have, it opens centered. Until now, every start was at 1000×680
@@ -262,7 +267,8 @@ Java, Deno, and Bun, watched out of the box, and release notes in English too.
 - The tests that drive the running app can now also be started on GitHub, by hand: the runner
   handles them, in about 10 minutes. They still do not run on every push. (T13-03)
 
-[Unreleased]: https://github.com/xfiberex/ProcessDevKill/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/xfiberex/ProcessDevKill/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.13.0
 [1.12.0]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.12.0
 [1.11.0]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.11.0
 [1.10.7]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.10.7

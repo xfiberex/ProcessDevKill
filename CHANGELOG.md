@@ -16,6 +16,11 @@ es la tarea A1 del Tier 11; `T1-01`, la tarea T1-01 de aquella revisión.
 
 ## [Sin publicar]
 
+## [1.13.0] — 2026-12-24
+
+La ventana, más de Windows: se abre donde la dejaste, su barra de título sigue al tema de la app y
+las barras de scroll son finas y sin flechas.
+
 ### Añadido
 - **La ventana se abre donde la dejaste**: con su tamaño, en su sitio y maximizada si lo estaba. Si
   estaba en un monitor que ya no tienes, sale centrada. Hasta ahora, cada arranque era a 1000×680 y
@@ -655,7 +660,8 @@ Se publicaron con un actualizador basado en firmas minisign que se abandonó el 
 CONTEXT §4). Se retiraron para que nadie instalara una versión que ya no podía actualizarse. Sus
 fechas exactas no se conservan en los releases.
 
-[Sin publicar]: https://github.com/xfiberex/ProcessDevKill/compare/v1.12.0...HEAD
+[Sin publicar]: https://github.com/xfiberex/ProcessDevKill/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.13.0
 [1.12.0]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.12.0
 [1.11.0]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.11.0
 [1.10.7]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.10.7
