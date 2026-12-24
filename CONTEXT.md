@@ -42,11 +42,11 @@
 
 ## 3. Estado actual
 
-**Publicada: la v1.12.0** (2026-12-24). Lo que trajo cada versión, en el [CHANGELOG](CHANGELOG.md);
+**Publicada: la v1.13.0** (2026-12-24). Lo que trajo cada versión, en el [CHANGELOG](CHANGELOG.md);
 lo que está en `main` sin publicar, en su sección «Sin publicar». Cada release se comprueba igual
 tras publicarlo: los 4 assets están, la API que consulta la app devuelve el `tag_name` correcto y
 **el instalador descargado coincide con su `.sha256`**, que es la cadena entera que recorre la
-auto-actualización. Para la v1.12.0, `917ebe9c…`. Desde T12-24 lo hace el propio `release.ps1` al
+auto-actualización. Para la v1.13.0, `cd2f8cd8…`. Desde T12-24 lo hace el propio `release.ps1` al
 terminar el corte —la v1.8.2 fue la primera—, y `-VerifyOnly` lo repite sobre un release que ya
 existe.
 
@@ -62,7 +62,7 @@ secciones, con el subtítulo del sidebar traducido (T14-24 y 27), en la v1.10.5;
 (T14-14), en la v1.10.6; y la segunda opinión entera, con el ancho máximo de la tabla y el aviso de
 administrador que se aparta (T14-19, 28 y 31 a 38), en la v1.11.0; y encontrar y cerrar sin dudar
 (T14-07 a 11), en la v1.12.0; y la barra de título, el sitio de la ventana y las barras de scroll
-(T14-03 a 05), hechas y sin publicar. **Quedan cinco**, todas bajas: T14-21, 25, 26, 29 y 30.
+(T14-03 a 05), en la v1.13.0. **Quedan cinco**, todas bajas: T14-21, 25, 26, 29 y 30.
 **Desde el 2026-10-05 cada tanda termina en un
 corte.** Sale de
 una auditoría con la app en marcha —186 capturas y 26 archivos de medidas— que miró lo que el
@@ -76,7 +76,7 @@ v1.10.1: siete tareas en dos versiones. Trajo Java, Deno y Bun vigilados de fáb
 cada versión también en inglés y el ajuste para enseñar siempre todos los filtros del sidebar, y
 vio en marcha parte de lo que el Tier 12 solo había probado en las suites: el pánico en el log, el
 instalador cambiado tras la descarga y el aviso de «protegido» con el guardado fallando. Las
-pruebas con la app en marcha eran entonces 28 —38 en la v1.12.0—, y el runner de GitHub las aguanta.
+pruebas con la app en marcha eran entonces 28 —41 en la v1.13.0—, y el runner de GitHub las aguanta.
 
 Antes, el **[Tier 12 — Re-auditoría completa](docs/TIER-12.md)** se cerró
 el 2026-10-02 con la v1.9.1: 39 tareas en cinco versiones, de la v1.8.1 a la v1.9.1. Ningún hallazgo

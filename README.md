@@ -245,7 +245,7 @@ cd src-tauri && cargo clean               # borra src-tauri/target (ver abajo)
 
 ## Estado y licencia
 
-La versión actual es la **v1.12.0**; la primera pública fue la v1.1.1. Lo que viene está en el
+La versión actual es la **v1.13.0**; la primera pública fue la v1.1.1. Lo que viene está en el
 [ROADMAP](ROADMAP.md). Lo que **no** hay: **firma de código** —el aviso de SmartScreen va a seguir
 saliendo— ni versiones para **macOS o Linux**.
 
