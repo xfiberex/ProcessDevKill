@@ -14,6 +14,11 @@ are tasks from the [ROADMAP](ROADMAP.md).
 
 ## [Unreleased]
 
+### Security
+- `cookie`, `serde_json`, and `url`, dependencies that ship with the app, are updated to the
+  versions that fix their security advisories (RUSTSEC-2026-0592, 0594, 0649, 0650, and 0659), and
+  `tokio`, for RUSTSEC-2026-0386.
+
 ### Added
 - **Each row’s menu opens the port in the browser**: “Open http://localhost:3000” is its first
   entry, above the copy ones. (T14-09)

@@ -16,6 +16,11 @@ es la tarea A1 del Tier 11; `T1-01`, la tarea T1-01 de aquella revisión.
 
 ## [Sin publicar]
 
+### Seguridad
+- Suben `cookie`, `serde_json` y `url`, dependencias que viajan en la app, a las versiones que
+  corrigen sus avisos de seguridad (RUSTSEC-2026-0592, 0594, 0649, 0650 y 0659), y `tokio`, por
+  RUSTSEC-2026-0386.
+
 ### Añadido
 - **El menú de cada fila abre el puerto en el navegador**: «Abrir http://localhost:3000» es su
   primera entrada, encima de las de copiar. (T14-09)
