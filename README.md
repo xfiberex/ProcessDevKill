@@ -30,7 +30,7 @@ ProcessDevKill enseña esa tabla ya hecha, con el puerto en su columna y un bot�
 | | |
 |---|---|
 | **Ver qué corre** | **Node, Python, .NET, Java, Deno y Bun** —más los ejecutables que añadas— con CPU, RAM, tiempo activo y puertos TCP en escucha. Debajo de cada `node.exe`, la carpeta del proyecto y el script (`mi-web · vite`), y la lista arranca ordenada por puerto. Si buscas un puerto que no tiene ningún proceso vigilado, dice quién lo tiene. Se busca por nombre, script, carpeta, PID **o puerto** (<kbd>Ctrl</kbd>+<kbd>F</kbd>), y un medidor en el sidebar dice cuánta CPU y RAM se lleva lo que estás desarrollando. |
-| **Cerrar sin equivocarte** | **Kill** por fila, por selección o **Nuke All**, con confirmación. Mientras el puntero o el teclado están en la tabla, **las filas no cambian de sitio**. Menú de clic derecho para copiar PID, nombre, puerto o `http://localhost:PUERTO`, proteger o cerrar, e **historial** de cierres con su origen. |
+| **Cerrar sin equivocarte** | **Kill** por fila, por selección o **Nuke All**, con confirmación. Mientras el puntero o el teclado están en la tabla, **las filas no cambian de sitio**. Al cerrar varios, el diálogo dice cuáles. El menú de cada fila (clic derecho o «⋯») abre el puerto en el navegador o la carpeta del proyecto, copia PID, nombre, puerto o `http://localhost:PUERTO`, y protege o cierra. El **historial** guarda cada cierre con su proyecto y su origen. |
 | **Procesos protegidos** | Por ejecutable, script o carpeta: nada de la app los cierra, y los críticos de Windows (`svchost`, `csrss`, `explorer`…) no se pueden vigilar. **Si usas un programa en Java que no es de desarrollo** —un juego, una app de escritorio—, protégelo: Nuke All, la bandeja, el atajo y el Auto-Kill no miran qué es cada fila. |
 | **Con el teclado** | La tabla es una sola parada de tabulador: flechas, Inicio y Fin para moverse, Espacio para marcar y <kbd>Supr</kbd> para cerrar, preguntando antes. Del buscador a la tabla, flecha abajo; entre el sidebar, la cabecera y la tabla, <kbd>F6</kbd>. Con el ratón, un clic selecciona la fila, como en el Administrador de tareas. |
 | **Sin abrir la ventana** | Icono en la **bandeja**; **atajo global** que cierra todo lo vigilado con dos pulsaciones; **Auto-Kill** por umbral de RAM; y **Zombie Finder**, que resalta lo que lleva minutos sin CPU **y sigue ocupando un puerto**. Los tres últimos, apagados de fábrica. |
@@ -245,7 +245,7 @@ cd src-tauri && cargo clean               # borra src-tauri/target (ver abajo)
 
 ## Estado y licencia
 
-La versión actual es la **v1.10.7**; la primera pública fue la v1.1.1. Lo que viene está en el
+La versión actual es la **v1.12.0**; la primera pública fue la v1.1.1. Lo que viene está en el
 [ROADMAP](ROADMAP.md). Lo que **no** hay: **firma de código** —el aviso de SmartScreen va a seguir
 saliendo— ni versiones para **macOS o Linux**.
 

@@ -42,36 +42,40 @@
 
 ## 3. Estado actual
 
-**Publicada: la v1.10.7** (2026-10-26). Lo que trajo cada versión, en el [CHANGELOG](CHANGELOG.md);
+**Publicada: la v1.12.0** (2026-12-24). Lo que trajo cada versión, en el [CHANGELOG](CHANGELOG.md);
 lo que está en `main` sin publicar, en su sección «Sin publicar». Cada release se comprueba igual
 tras publicarlo: los 4 assets están, la API que consulta la app devuelve el `tag_name` correcto y
 **el instalador descargado coincide con su `.sha256`**, que es la cadena entera que recorre la
-auto-actualización. Para la v1.10.7, `bc028b4e…`. Desde T12-24 lo hace el propio `release.ps1` al
+auto-actualización. Para la v1.12.0, `917ebe9c…`. Desde T12-24 lo hace el propio `release.ps1` al
 terminar el corte —la v1.8.2 fue la primera—, y `-VerifyOnly` lo repite sobre un release que ya
 existe.
 
-**Abierto: el [Tier 14 — Auditoría de diseño UI/UX](ROADMAP.md)**, desde el 2026-10-03: 30 tareas
-en ocho fases, una de severidad alta, trece medias y dieciséis bajas. **Hechas 15 a 2026-10-05**: el
-guion que repite las medidas (T14-01) y los temas de contraste (T14-22, la única alta, y T14-23),
+**Abierto: el [Tier 14 — Auditoría de diseño UI/UX](ROADMAP.md)**, desde el 2026-10-03: 38 tareas
+en nueve fases, tres de severidad alta, diecisiete medias y dieciocho bajas; empezó con 30 en ocho, y
+la segunda opinión del 2026-11-11 trajo las otras ocho. **Hechas 30 a 2026-12-24**: el
+guion que repite las medidas (T14-01) y los temas de contraste (T14-22, la única alta de la primera pasada, y T14-23),
 publicados en la v1.10.2; y seis de las medias —el menú y las teclas del navegador, el aviso de
 versión nueva, los avisos de error, el sidebar, el buscador con zoom y la tabla de Servicios
 (T14-02, 12, 15, 16, 18 y 20)—, en la v1.10.3; y tres de la tabla de procesos —los puertos en
 una línea, el foco tras un cierre y las columnas con zoom (T14-06, 13 y 17)—, en la v1.10.4; y Ajustes partido en
 secciones, con el subtítulo del sidebar traducido (T14-24 y 27), en la v1.10.5; y la tabla con el teclado
-(T14-14), en la v1.10.6. **Desde el 2026-10-05 cada tanda termina en un
+(T14-14), en la v1.10.6; y la segunda opinión entera, con el ancho máximo de la tabla y el aviso de
+administrador que se aparta (T14-19, 28 y 31 a 38), en la v1.11.0; y encontrar y cerrar sin dudar
+(T14-07 a 11), en la v1.12.0. **Quedan ocho**, todas bajas: T14-03, 04, 05, 21, 25, 26, 29 y 30.
+**Desde el 2026-10-05 cada tanda termina en un
 corte.** Sale de
 una auditoría con la app en marcha —186 capturas y 26 archivos de medidas— que miró lo que el
 Tier 11 no había mirado: el marco de la ventana, los tamaños fuera del de fábrica, el zoom por
-encima del 125 %, los temas de contraste de Windows y adónde va el foco. **Es una sola pasada, sin
-segunda opinión**: los cuatro auditores que iban a repartirse el análisis se cortaron por el límite
-de uso de la sesión, y cada tarea lleva lo medido para poder discutirla.
+encima del 125 %, los temas de contraste de Windows y adónde va el foco. Fue una sola pasada:
+los cuatro auditores que iban a repartirse el análisis se cortaron por el límite de uso de la
+sesión, y cada tarea lleva lo medido para poder discutirla.
 
 Antes, el **[Tier 13](docs/TIER-13.md)** se cerró el 2026-10-03 con la
 v1.10.1: siete tareas en dos versiones. Trajo Java, Deno y Bun vigilados de fábrica, las notas de
 cada versión también en inglés y el ajuste para enseñar siempre todos los filtros del sidebar, y
 vio en marcha parte de lo que el Tier 12 solo había probado en las suites: el pánico en el log, el
 instalador cambiado tras la descarga y el aviso de «protegido» con el guardado fallando. Las
-pruebas con la app en marcha son ahora 28, y el runner de GitHub las aguanta.
+pruebas con la app en marcha eran entonces 28 —38 en la v1.12.0—, y el runner de GitHub las aguanta.
 
 Antes, el **[Tier 12 — Re-auditoría completa](docs/TIER-12.md)** se cerró
 el 2026-10-02 con la v1.9.1: 39 tareas en cinco versiones, de la v1.8.1 a la v1.9.1. Ningún hallazgo
@@ -85,8 +89,8 @@ han pasado una revisión legal**. La cobertura del frontend está en el 95,90 % 
 revisión del 2026-08-18**, 37 de 37. Su detalle vive en [docs/TIERS-1-11.md](docs/TIERS-1-11.md) y
 [docs/REVISION-2026-08-18.md](docs/REVISION-2026-08-18.md).
 
-**Pruebas:** 307 de frontend (Vitest + Testing Library, en jsdom) y 126 de `cargo test`, más 3
-ignoradas que miden y no afirman: contadas el 2026-09-30. La cobertura, medida el 2026-09-25, es del
+**Pruebas:** 506 de frontend (Vitest + Testing Library, en jsdom) y 170 de `cargo test`, más 4
+ignoradas: contadas el 2026-12-24. La cobertura, medida el 2026-09-25, es del
 **81,41 %** de sentencias sobre el código propio —sin los dobles de prueba ni los componentes de
 shadcn—. Era del 89,61 % antes de los Tiers 10 y 11; lo que baja son las acciones de Servicios de
 `App.tsx`, el catálogo inglés y Ajustes (T12-20). **Las pruebas de guardia se ven fallar antes de
