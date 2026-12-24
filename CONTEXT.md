@@ -52,7 +52,7 @@ existe.
 
 **Abierto: el [Tier 14 — Auditoría de diseño UI/UX](ROADMAP.md)**, desde el 2026-10-03: 38 tareas
 en nueve fases, tres de severidad alta, diecisiete medias y dieciocho bajas; empezó con 30 en ocho, y
-la segunda opinión del 2026-11-11 trajo las otras ocho. **Hechas 30 a 2026-12-24**: el
+la segunda opinión del 2026-11-11 trajo las otras ocho. **Hechas 33 a 2026-12-24**: el
 guion que repite las medidas (T14-01) y los temas de contraste (T14-22, la única alta de la primera pasada, y T14-23),
 publicados en la v1.10.2; y seis de las medias —el menú y las teclas del navegador, el aviso de
 versión nueva, los avisos de error, el sidebar, el buscador con zoom y la tabla de Servicios
@@ -61,7 +61,8 @@ una línea, el foco tras un cierre y las columnas con zoom (T14-06, 13 y 17)—,
 secciones, con el subtítulo del sidebar traducido (T14-24 y 27), en la v1.10.5; y la tabla con el teclado
 (T14-14), en la v1.10.6; y la segunda opinión entera, con el ancho máximo de la tabla y el aviso de
 administrador que se aparta (T14-19, 28 y 31 a 38), en la v1.11.0; y encontrar y cerrar sin dudar
-(T14-07 a 11), en la v1.12.0. **Quedan ocho**, todas bajas: T14-03, 04, 05, 21, 25, 26, 29 y 30.
+(T14-07 a 11), en la v1.12.0; y la barra de título, el sitio de la ventana y las barras de scroll
+(T14-03 a 05), hechas y sin publicar. **Quedan cinco**, todas bajas: T14-21, 25, 26, 29 y 30.
 **Desde el 2026-10-05 cada tanda termina en un
 corte.** Sale de
 una auditoría con la app en marcha —186 capturas y 26 archivos de medidas— que miró lo que el
@@ -89,7 +90,7 @@ han pasado una revisión legal**. La cobertura del frontend está en el 95,90 % 
 revisión del 2026-08-18**, 37 de 37. Su detalle vive en [docs/TIERS-1-11.md](docs/TIERS-1-11.md) y
 [docs/REVISION-2026-08-18.md](docs/REVISION-2026-08-18.md).
 
-**Pruebas:** 506 de frontend (Vitest + Testing Library, en jsdom) y 170 de `cargo test`, más 4
+**Pruebas:** 506 de frontend (Vitest + Testing Library, en jsdom) y 181 de `cargo test`, más 4
 ignoradas: contadas el 2026-12-24. La cobertura, medida el 2026-09-25, es del
 **81,41 %** de sentencias sobre el código propio —sin los dobles de prueba ni los componentes de
 shadcn—. Era del 89,61 % antes de los Tiers 10 y 11; lo que baja son las acciones de Servicios de
@@ -382,6 +383,9 @@ verificación, con su fecha y lo que costó, está en [docs/TIERS-1-11.md](docs/
 | 2026-11-17 | **El recuento de Procesos se queda como lo dejó T14-35; de T14-08 solo entra `:3000`** | T14-08 pedía «26 procesos» siempre y «2 de 26» con filtro. T14-35, posterior, decidió lo contrario para el reposo: sin filtro no hay número, y con filtro «3 de 17». Se mantiene T14-35: la vista en reposo más tranquila era su objetivo, y el total ya está en el sidebar. **`:3000` busca el puerto exacto**: los dos puntos son como se escribe un puerto detrás de `localhost`, así que no hay que explicarlo, y sin ellos todo sigue igual |
 | 2026-11-17 | **La carpeta de un proceso la abre Rust, por PID, y la ruta no viaja a la ventana** | T14-10. Mismo criterio que `open_log_dir`: el permiso `opener:allow-open-path` sigue acotado a los dos avisos legales, y `open_project_dir` valida el PID como el cierre (`classify`). La ventana sigue teniendo solo el último tramo (`project`). Abrir `http://localhost:…` (T14-09) sí va desde la ventana con `openUrl`: lo cubre `opener:default`, que ya admitía `http://*`, sin ampliarlo |
 | 2026-11-17 | **El historial guarda el script y la carpeta, opcionales y sin `null`** | T14-11. `#[serde(default, skip_serializing_if = "Option::is_none")]`: un `history.json` de antes se lee entero —si una entrada fallara, `read_json` tiraría el archivo— y lo que falta no se escribe. Salen de la lectura con la que `kill_one` ya decidía si estaba protegido; `KillOutcome` los lleva con `#[serde(skip)]`, así que a la ventana le llega lo mismo que antes |
+| 2026-12-24 | **La ventana recuerda su sitio en `window.json`, sin plugin, y nace oculta** | T14-04, con la fase B pedida por el usuario. **Precisa la decisión del 2026-07-24** (`"center": true`): centrar queda para el primer arranque y para cuando lo guardado ya no cae en ninguna pantalla. Sin `tauri-plugin-window-state`: son una lectura y una escritura, y el plugin era un componente más en el instalador. En un archivo suyo y no en `Settings`, que la ventana reescribe entero con cada ajuste. **Nace con `visible: false`** porque Tauri la crea antes del `setup`, donde se leen los ajustes: visible, se la veía saltar. Se guarda en `CloseRequested` y en `ExitRequested`, que entre los dos cubren todas las salidas menos el apagado del equipo |
+| 2026-12-24 | **La barra de título la pone `set_theme`; con «Sistema», `None`** | T14-03. Se llama al arrancar y al guardar los ajustes. `set_theme` cambia también el `prefers-color-scheme` del WebView, que es lo que mira `theme.tsx` con «Sistema»: por eso ahí se pasa `None` y no el tema de Windows leído en ese momento, que dejaría la página sin seguirlo |
+| 2026-12-24 | **Las barras de scroll, con `::-webkit-scrollbar` y no con `scrollbar-width`** | T14-05. La tarea pedía lo estándar, y se probó: en WebView2, `thin` adelgaza la barra y le deja las flechas, que era justo lo que había que quitar. El motor es siempre Chromium, así que lo no estándar no cuesta compatibilidad. En los temas de contraste, la del sistema |
 
 ## 5. Decisiones pendientes
 
@@ -395,8 +399,8 @@ decidida: no la habrá (§4, 2026-08-18).
       segunda pulsación, como el atajo global.
 - [ ] **Tier 14, T14-27:** si con la app en español los decimales van con coma («0,0 %»), o se
       quedan con punto por costumbre de quien programa.
-- [ ] **Tier 14, las seis que reabren decisiones** (T14-04, T14-14, T14-16, T14-17, T14-26 y
-      T14-28): cada una se adopta o se descarta al llegar a ella, y se anota en §4.
+- [ ] **Tier 14, T14-26**, la última de las que reabren una decisión: se adopta o se descarta al
+      llegar a ella, y se anota en §4.
 
 ## 6. Cómo retomar el proyecto en otro equipo
 

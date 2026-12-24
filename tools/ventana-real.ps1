@@ -13,6 +13,13 @@
                       Un atajo del navegador (F5, Ctrl+R) no se dispara con un evento de CDP ni con
                       un mensaje a la ventana: hace falta entrada real.
 
+    -Accion marco     Donde esta la ventana de la copia, si va maximizada, si su barra de titulo va
+                      en oscuro, y el area de trabajo de su pantalla (T14-03 y T14-04).
+    -Accion mover     La pone en -Rect "x,y,ancho,alto". Los de fuera, con el marco.
+    -Accion maximizar, restaurar, cerrar
+                      Lo mismo que sus tres botones. "cerrar" manda WM_CLOSE, que es lo que manda
+                      la X: matar el proceso no pasaria por el codigo que guarda el sitio.
+
     LAS TECLAS SOLO SALEN SI LA VENTANA DE DELANTE ES LA DE LA COPIA. Se comprueba justo antes de
     cada pulsacion; si no lo es, no se pulsa nada y se contesta ok=false. Una tecla real va a quien
     tenga el foco, y ese puede ser un programa del usuario: es la regla que no se rompe.
@@ -21,9 +28,10 @@
 #>
 param(
     [Parameter(Mandatory)][int]$IdProceso,
-    [Parameter(Mandatory)][ValidateSet("ventanas", "teclas")][string]$Accion,
+    [Parameter(Mandatory)][ValidateSet("ventanas", "teclas", "marco", "mover", "maximizar", "restaurar", "cerrar")][string]$Accion,
     # Codigos de tecla virtual separados por comas, en el orden en que se pulsan: "17,82" es Ctrl+R.
-    [string]$Teclas = ""
+    [string]$Teclas = "",
+    [string]$Rect = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -50,6 +58,44 @@ public static class PdkVentana {
     [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr hwnd);
     [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [StructLayout(LayoutKind.Sequential)] public struct MONITORINFO { public int Tam; public RECT Pantalla, Area; public uint Flags; }
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hwnd, out RECT r);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr tras, int x, int y, int w, int h, uint flags);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr hwnd, int como);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr contexto);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd, int cual, out int valor, int tam);
+
+    // Sin esto PowerShell ve las medidas de una pantalla al 100 %, y no las que hay.
+    static void VerPixelesReales() { SetThreadDpiAwarenessContext(new IntPtr(-4)); }
+
+    // x, y, ancho y alto de fuera; ancho y alto de dentro; el area de trabajo; dpi; maximizada;
+    // y la barra en oscuro (DWMWA_USE_IMMERSIVE_DARK_MODE): 1, 0, o -1 si Windows no lo dice.
+    public static int[] Marco(IntPtr hwnd) {
+        VerPixelesReales();
+        RECT r, c;
+        GetWindowRect(hwnd, out r);
+        GetClientRect(hwnd, out c);
+        var m = new MONITORINFO { Tam = Marshal.SizeOf(typeof(MONITORINFO)) };
+        GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref m);
+        int oscuro;
+        if (DwmGetWindowAttribute(hwnd, 20, out oscuro, 4) != 0) oscuro = -1;
+        return new[] { r.L, r.T, r.R - r.L, r.B - r.T, c.R, c.B, m.Area.L, m.Area.T, m.Area.R - m.Area.L,
+                       m.Area.B - m.Area.T, (int)GetDpiForWindow(hwnd), IsZoomed(hwnd) ? 1 : 0, oscuro };
+    }
+
+    // SWP_NOZORDER | SWP_NOACTIVATE: ni la trae delante ni le da el foco.
+    public static bool Mover(IntPtr hwnd, int[] r) {
+        VerPixelesReales();
+        return SetWindowPos(hwnd, IntPtr.Zero, r[0], r[1], r[2], r[3], 0x14);
+    }
+    public static bool Maximizar(IntPtr hwnd) { return ShowWindowAsync(hwnd, 3); }
+    public static bool Restaurar(IntPtr hwnd) { return ShowWindowAsync(hwnd, 9); }
+    public static bool Cerrar(IntPtr hwnd) { return PostMessage(hwnd, 0x10, IntPtr.Zero, IntPtr.Zero); }
 
     public class Ventana { public long Hwnd; public string Clase; public uint Pid; public int Ancho; public int Alto; }
 
@@ -139,6 +185,27 @@ $principal = $ventanas | Where-Object { $_.Pid -eq $IdProceso } |
     Sort-Object { $_.Ancho * $_.Alto } -Descending | Select-Object -First 1
 if (-not $principal) {
     ConvertTo-Json -Compress -InputObject @{ ok = $false; motivo = "la copia no tiene ninguna ventana visible" }
+    exit 0
+}
+
+$hwnd = [IntPtr]$principal.Hwnd
+if ($Accion -eq "marco") {
+    $m = [PdkVentana]::Marco($hwnd)
+    ConvertTo-Json -Compress -InputObject @{
+        ok = $true; x = $m[0]; y = $m[1]; ancho = $m[2]; alto = $m[3]; dentro = @($m[4], $m[5])
+        area = @{ x = $m[6]; y = $m[7]; ancho = $m[8]; alto = $m[9] }
+        escala = $m[10] / 96; maximizada = ($m[11] -eq 1); oscuro = $m[12]
+    }
+    exit 0
+}
+if ($Accion -ne "teclas") {
+    $hecho = switch ($Accion) {
+        "mover"     { [PdkVentana]::Mover($hwnd, [int[]]($Rect -split ",")) }
+        "maximizar" { [PdkVentana]::Maximizar($hwnd) }
+        "restaurar" { [PdkVentana]::Restaurar($hwnd) }
+        "cerrar"    { [PdkVentana]::Cerrar($hwnd) }
+    }
+    ConvertTo-Json -Compress -InputObject @{ ok = [bool]$hecho; motivo = "Windows no acepto $Accion" }
     exit 0
 }
 

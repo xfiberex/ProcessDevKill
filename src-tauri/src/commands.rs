@@ -21,7 +21,7 @@ use crate::storage::{
     HistoryEntry, KillSource, Settings, MIN_AUTO_KILL_MB, MIN_ZOMBIE_MINUTES,
 };
 use crate::lista::{emit_processes, kill_and_record, read_list, recordar_vistos};
-use crate::{hotkey, ports, services, textos, tray, AppState};
+use crate::{hotkey, ports, services, textos, tray, ventana, AppState};
 
 #[tauri::command]
 pub fn get_processes(state: State<'_, AppState>) -> Result<Vec<ProcessInfo>, String> {
@@ -93,6 +93,7 @@ pub fn save_settings(
         .save_settings(&settings)
         .map_err(|f| textos::no_se_guardo(state.language(), &f))?;
     hotkey::apply(&app, settings.hotkey_enabled, settings.hotkey);
+    ventana::aplicar_tema(&app, settings.theme);
     // El menu de la bandeja se arma una vez y Windows no lo retraduce solo: si cambio el idioma,
     // hay que rehacerlo. Se hace **antes** de escribir el ajuste nuevo para poder comparar con el
     // que habia; despues ya no habria con que.

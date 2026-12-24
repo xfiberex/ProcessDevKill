@@ -102,13 +102,13 @@ carpeta de trabajo**, y se queda **solo con dos nombres cortos**: el script (`vi
 código en línea (`node -e …`). El script es el primer argumento que no empieza por `-`, saltando el
 valor de las opciones que la app conoce (`-r`, `-X`); una opción **que no conozca** con su valor
 separado por un espacio (`node --token abc123 server.js`) enseña ese valor: si pasas secretos por la
-línea de comandos, mejor con `=` (`--token=abc123`). Esos nombres viven en memoria y no van al
-historial. No lee variables de entorno, ni memoria de procesos, ni archivos. Los servicios se
+línea de comandos, mejor con `=` (`--token=abc123`). De los procesos que cierras, esos dos nombres
+se guardan en el historial, en tu equipo. No lee variables de entorno, ni memoria de procesos, ni archivos. Los servicios se
 consultan al **Gestor de control de servicios** solo al abrir o refrescar esa vista, sin privilegios.
 
 **Qué guarda**, todo en `%APPDATA%\com.processdevkill.app\`: `settings.json`; `history.json` (tope
 de 200 entradas, se vacía desde la app); `service-changes.json`, **solo** con los tipos de arranque
-que cambió la app; y `processdevkill.log`, un registro de fallos internos —no de lo que corre en tu
+que cambió la app; `window.json`, el tamaño y el sitio de la ventana; y `processdevkill.log`, un registro de fallos internos —no de lo que corre en tu
 equipo— para adjuntar a un issue, de **1 MB como mucho**. Su ruta está en *Ajustes → Acerca de*.
 
 **Permisos de administrador.** De fábrica no los tiene. Para tocar un servicio, la app relanza **su

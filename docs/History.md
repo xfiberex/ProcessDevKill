@@ -94,6 +94,86 @@
     - **Lo que no se probó en vivo:** Ctrl+P, Ctrl+G, Ctrl+U, F3 y F7 con teclas reales; tienen
       su prueba de componente (el evento se cancela) y pasan por el mismo oyente que F5.
 
+- [x] **[T14-03] La barra de título no sigue al tema de la app**
+  - **Severidad:** baja · **Tipo:** problema
+  - **Ubicación:** `src-tauri/src/commands.rs` (`save_settings`), `src-tauri/src/lib.rs` (arranque),
+    `src-tauri/src/storage.rs` (`Theme`)
+  - **Lo medido:** con Windows en oscuro y la app en «Claro», la barra de título sigue negra sobre
+    una ventana blanca: `DWMWA_USE_IMMERSIVE_DARK_MODE` vale 1 en los dos temas de la app. El tema
+    solo se aplica dentro del WebView; nada llama a `set_theme`.
+  - **Qué hacer:** que Rust le pase el tema a la ventana al arrancar y al guardar los ajustes
+    (`WebviewWindow::set_theme`): claro, oscuro, o `None` con «Sistema», que es dejar que mande
+    Windows.
+  - **Criterio de aceptación:** en vivo, con la captura de la ventana entera y Windows como esté:
+    la barra de título coincide con la app en «Claro» y en «Oscuro» (`DWMWA_USE_IMMERSIVE_DARK_MODE`
+    a 0 y a 1), y con «Sistema» no se fuerza nada. Cambiar el tema en Ajustes la cambia sin
+    reiniciar. La otra mitad —Windows en el otro tema— no la puede poner el guion: la mira el
+    usuario, o se dice que quedó sin ver.
+  - **Esfuerzo:** bajo · **Depende de:** ninguna
+  - **Hecho el 2026-12-24.** `ventana::aplicar_tema`, al arrancar y en `save_settings`, con
+    `set_theme`: claro, oscuro, o `None` con «Sistema». Tauri cambia con él la barra y también el
+    `prefers-color-scheme` de la página, así que al volver a «Sistema» la página sigue a Windows
+    otra vez. La ventana nace oculta y se enseña ya con su tema: si no, se veía la barra cambiar.
+    - **En vivo** (`prueba-en-marcha.mjs`, con Windows en oscuro): `DWMWA_USE_IMMERSIVE_DARK_MODE`
+      a 0 en «Claro» y a 1 en «Oscuro», sin reiniciar; con «Sistema», viniendo de «Claro», vuelve a
+      1. Y la captura de la ventana entera, con la barra clara sobre la ventana clara.
+    - **Lo que no se probó:** Windows en claro, y cambiar el tema de Windows con la app abierta en
+      «Sistema». El guion no toca los ajustes del equipo.
+
+- [x] **[T14-04] La ventana no recuerda su tamaño ni su sitio**
+  - **Severidad:** baja · **Tipo:** mejora
+  - **Ubicación:** `src-tauri/tauri.conf.json` (`width`, `height`, `center`), `src-tauri/src/lib.rs`,
+    `src-tauri/src/storage.rs`
+  - **Lo medido:** cada arranque abre a 1000×680 y centrada, se dejara como se dejara. A ese tamaño
+    caben 11 de las 26 filas del equipo de pruebas; quien la agranda lo hace cada vez.
+  - **Qué hacer:** guardar tamaño, posición y si estaba maximizada al cerrar, y restaurarlos al
+    abrir. Con un archivo propio junto a los demás, como el resto de la persistencia, o con
+    `tauri-plugin-window-state`, que obliga a regenerar los avisos de terceros.
+  - **Criterio de aceptación:** cerrar a 1400×900 en una esquina y abrir deja la ventana igual. Si la
+    posición guardada cae fuera de las pantallas que hay —un monitor desenchufado—, se centra. El
+    primer arranque sigue siendo 1000×680 centrada, y el mínimo de 900×480 se respeta.
+  - **Esfuerzo:** medio · **Depende de:** ninguna
+  - **Reabre:** precisa CONTEXT §4 del 2026-07-24 (`"center": true`): centrar queda para el primer
+    arranque y para cuando lo guardado no vale.
+  - **Hecho el 2026-12-24.** Con archivo propio, `window.json`, y no con el plugin: ninguna
+    dependencia más. `ventana.rs` lo escribe al cerrar la ventana (también cuando se esconde en la
+    bandeja) y al salir por cualquier otro camino, y lo aplica antes de enseñarla. Si no queda a la
+    vista un trozo de la barra de título por donde agarrarla, se centra con su tamaño. El sitio se
+    guarda en píxeles físicos y el tamaño en lógicos, para que una pantalla con otra escala no la
+    cambie de tamaño a la vista. Maximizada, se guarda además el sitio al que volvería.
+    - **En vivo** (`prueba-en-marcha.mjs`, seis arranques): el primero, 1000×680 y centrada;
+      cerrada con la X a 1400×900 en la esquina de abajo a la derecha, vuelve igual; cerrada
+      maximizada, vuelve maximizada, y al restaurarla está donde estaba; con el sitio en un monitor
+      que no existe, centrada y con su tamaño; pidiendo 300×200, 900×480.
+    - **Lo que enseñó:** el mínimo de `tauri.conf.json` solo se cumple al arrastrar el borde. Con
+      `set_size` se puede pedir menos, y un `window.json` de 300×200 abría una ventana inservible.
+      Ahora el tope lo pone `por_dentro`.
+    - **Lo que no se probó en vivo:** dos pantallas y escalas distintas del 100 % (tienen sus
+      pruebas de Rust, sobre pantallas inventadas); salir por la bandeja, por el reinicio elevado o
+      por una actualización, que guardan en `ExitRequested`; y Windows 10 con la barra de tareas
+      arriba. **Al apagar el equipo con la app abierta no se guarda**: Windows no pasa por ninguno
+      de los dos caminos, y queda lo del cierre anterior.
+
+- [x] **[T14-05] Las barras de scroll son las clásicas, con flechas**
+  - **Severidad:** baja · **Tipo:** mejora
+  - **Ubicación:** `src/index.css`
+  - **Lo medido:** las tres zonas con scroll —la navegación del sidebar, el cuerpo de cada vista y
+    las notas de versión— pintan la barra clásica de 15 px con botones de flecha, que es lo que más
+    delata al WebView en una app de Windows 11.
+  - **Qué hacer:** `scrollbar-width: thin` y `scrollbar-color` con el token `--control`, que ya da
+    3,6:1 en claro y 3,9:1 en oscuro. Con `forced-colors`, la del sistema.
+  - **Criterio de aceptación:** en las capturas de las cuatro vistas y los dos temas la barra es fina
+    y sin flechas, y el pulgar llega a 3:1 contra su fondo. axe sigue en cero.
+  - **Esfuerzo:** bajo · **Depende de:** ninguna
+  - **Hecho el 2026-12-24, y no como decía la tarea.** `scrollbar-width: thin` se probó primero: en
+    WebView2 adelgaza la barra pero **le deja las flechas**. Van con `::-webkit-scrollbar`: 10 px,
+    con un pulgar de 6 en `--control`, que se oscurece al pasar por encima, y la pista transparente.
+    Dentro de `@media (forced-colors: none)`, así que en un tema de contraste sale la del sistema.
+    - **Medido** con la fase nueva, `auditoria-ui.mjs --fases scroll`, sobre los píxeles y a
+      900×480: 10 px, ninguna con flechas, y el pulgar a 3,64:1 o más en oscuro y 3,4:1 o más en
+      claro. axe, cero violaciones en las 16 pasadas y al 200 %. A 900×480 el Historial sembrado no
+      llega a hacer scroll, así que ahí no se midió; es el mismo cuerpo de vista que los demás.
+
 ### Fase C — Encontrar y cerrar sin dudar
 
 - [x] **[T14-06] Un proceso con varios puertos triplica el alto de su fila**

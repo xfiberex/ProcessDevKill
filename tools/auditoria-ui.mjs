@@ -30,6 +30,7 @@
  *   Windows. Las capturas, y **medido sobre los píxeles** qué color tiene cada estado.
  * - `medidas`: axe-core, los objetivos de menos de 24 px, lo que se recorta, lo que hace scroll y
  *   lo que mide cada fila y cada columna, en cada tamaño y cada zoom.
+ * - `scroll`: lo que mide cada barra de scroll y el contraste de su pulgar, en los dos temas.
  * - `ventana`: la ventana entera con su barra de título, que una captura por CDP no enseña.
  *
  * ## Lo que NO toca, y cómo se asegura
@@ -81,7 +82,7 @@ import {
   vivo,
 } from "./envivo.mjs";
 
-const FASES = ["vistas", "tamanos", "zoom", "estados", "foco", "contraste", "medidas", "ventana"];
+const FASES = ["vistas", "tamanos", "zoom", "estados", "foco", "contraste", "medidas", "scroll", "ventana"];
 
 /** La ventana de fábrica (`tauri.conf.json`) y los demás tamaños de la auditoría. */
 const FABRICA = [1000, 680];
@@ -977,6 +978,49 @@ async function faseMedidas(cdp, propios) {
 }
 
 /**
+ * Las barras de scroll (T14-05): su ancho y, sobre los píxeles, su pulgar contra lo que tiene detrás.
+ *
+ * A 900×480, que es donde hacen scroll las cuatro vistas. El pulgar se mira con todo arriba, así
+ * que está al principio de la barra, y el fondo, al final. Los dos extremos dicen además si hay
+ * botones de flecha: son lo único que se pinta ahí.
+ */
+async function faseScroll(cdp) {
+  const barras = {};
+  for (const tema of ["dark", "light"]) {
+    await ajustar(cdp, { theme: tema, showAllFilters: true });
+    await ventana(cdp, [900, 480]);
+    for (const vista of Object.keys(VISTAS)) {
+      await irA(cdp, vista);
+      const png = leerPng(await capturar(cdp, `scroll-${vista}-${tema}`));
+      const zonas = await cdp.js(`[...document.querySelectorAll("aside *, main *")]
+        .filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1 && e.checkVisibility())
+        .map((e) => {
+          e.scrollTop = 0;
+          const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+          return { que: e.closest("aside") ? "sidebar" : "vista", caja: [r.left, r.top, r.width, r.height],
+                   barra: e.offsetWidth - e.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth),
+                   pulgar: (e.clientHeight * e.clientHeight) / e.scrollHeight };
+        })`);
+      barras[`${vista}-${tema}`] = zonas.map(({ que, caja: [x, y, w, h], barra, pulgar }) => {
+        const cx = x + w - barra / 2;
+        const suPulgar = png.en(cx, y + pulgar / 2);
+        const fondo = png.en(cx, y + h - (h - pulgar) / 2);
+        return { que, ancho: barra, pulgar: hex(suPulgar), fondo: hex(fondo), contraste: contraste(suPulgar, fondo), abajoDelTodo: hex(png.en(cx, y + h - 6)) };
+      });
+    }
+    const todas = Object.entries(barras).filter(([k]) => k.endsWith(tema)).flatMap(([, z]) => z);
+    resumen.push(
+      `scroll (${tema}): ${todas.length} barras, de ${[...new Set(todas.map((z) => z.ancho))].join(" y ")} px; ` +
+        `el pulgar, de ${Math.min(...todas.map((z) => z.contraste))}:1 en adelante; ` +
+        `con flechas: ${todas.filter((z) => z.abajoDelTodo !== z.fondo).length}`,
+    );
+  }
+  medir("scroll", barras);
+  await ajustar(cdp, { theme: "dark", showAllFilters: false });
+  await ventana(cdp, FABRICA);
+}
+
+/**
  * La ventana entera, con su marco: lo que una captura por CDP no enseña.
  *
  * `PrintWindow` le pide a la ventana que se pinte en un mapa de bits, así que no captura nada más
@@ -1055,7 +1099,7 @@ async function main() {
     // sysinfo necesita tres muestras para dar una CPU real, y las filas tardan en asentarse.
     await dormir(5_000);
 
-    const todas = { vistas: faseVistas, tamanos: faseTamanos, zoom: faseZoom, estados: faseEstados, foco: faseFoco, contraste: faseContraste, medidas: faseMedidas, ventana: faseVentana };
+    const todas = { vistas: faseVistas, tamanos: faseTamanos, zoom: faseZoom, estados: faseEstados, foco: faseFoco, contraste: faseContraste, medidas: faseMedidas, scroll: faseScroll, ventana: faseVentana };
     for (const fase of FASES.filter((f) => fases.includes(f))) {
       info(`Fase «${fase}»...`);
       await todas[fase](cdp, fase === "ventana" ? app : propios);

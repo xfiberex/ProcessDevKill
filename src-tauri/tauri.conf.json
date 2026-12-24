@@ -18,6 +18,7 @@
         "minWidth": 900,
         "minHeight": 480,
         "center": true,
+        "visible": false,
         "zoomHotkeysEnabled": true
       }
     ],

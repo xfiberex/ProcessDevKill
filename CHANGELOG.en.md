@@ -14,6 +14,21 @@ are tasks from the [ROADMAP](ROADMAP.md).
 
 ## [Unreleased]
 
+### Added
+- **The window opens where you left it**: with its size, in its place, and maximized if it was. If
+  it was on a monitor you no longer have, it opens centered. Until now, every start was at 1000×680
+  and in the center. (T14-04)
+
+### Changed
+- **Scroll bars are thin and have no arrows**, like the rest of Windows 11. With a contrast theme
+  they are still the ones Windows draws. (T14-05)
+
+### Fixed
+- **The title bar follows the theme you choose in Settings**: with Windows in dark mode and the app
+  on “Light,” it stayed black above a white window. (T14-03)
+- The README said that a process’s script and folder do not go into the history. Since v1.12.0 they
+  are saved there, on your computer, and now it says so.
+
 ## [1.12.0] — 2026-12-24
 
 Find it and close it without second-guessing: the batch dialog says what it closes, each row’s menu

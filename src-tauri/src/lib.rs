@@ -15,6 +15,7 @@ mod storage;
 mod textos;
 mod tray;
 mod update;
+mod ventana;
 
 use std::collections::HashMap;
 use std::sync::{Condvar, Mutex};
@@ -215,6 +216,7 @@ pub fn run() {
 
             let storage = Storage::new(dir);
             let settings = storage.load_settings();
+            let geometria = storage.load_window();
 
             app.manage(AppState {
                 // Una sola instancia de System para toda la app: crearla en cada
@@ -229,6 +231,8 @@ pub fn run() {
 
             tray::build(&handle, settings.language)?;
             hotkey::apply(&handle, settings.hotkey_enabled, settings.hotkey);
+            // La ventana nace oculta y se enseña aquí, ya con su tema y en su sitio.
+            ventana::abrir(&handle, settings.theme, geometria);
 
             // Calentamiento en segundo plano para que la primera lectura de la UI
             // traiga CPU real. En un hilo aparte para no retrasar la ventana: si
@@ -251,6 +255,10 @@ pub fn run() {
             // Ajustes. Hasta el Tier 7.4 esto escondia la ventana **siempre**, y era
             // justo lo que hacia que se acumularan instancias invisibles.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // Antes de decidir: escondida en la bandeja también se guarda, porque desde ahí
+                // se puede apagar el equipo sin volver a pasar por aquí.
+                ventana::guardar(window.app_handle());
+
                 let esconder = window
                     .app_handle()
                     .state::<AppState>()
@@ -300,8 +308,15 @@ pub fn run() {
             elevation::get_elevation,
             elevation::restart_as_admin
         ])
-        .run(context)
-        .expect("error while running tauri application");
+        .build(context)
+        .expect("error while running tauri application")
+        .run(|app, evento| {
+            // «Salir» en la bandeja, reiniciar como administrador e instalar una versión salen con
+            // `app.exit`, que no pasa por `CloseRequested`: los tres acaban aquí.
+            if let tauri::RunEvent::ExitRequested { .. } = evento {
+                ventana::guardar(app);
+            }
+        });
 }
 
 #[cfg(test)]

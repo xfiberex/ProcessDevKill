@@ -90,6 +90,24 @@ export function cerrarArbol(hijo) {
   if (r.status !== 0) hijo.kill();
 }
 
+/**
+ * Cuántos procesos de WebView2 quedan de la copia, por la carpeta de datos de su línea de comandos.
+ *
+ * Siguen vivos un momento después de cerrarse la app, y ya sin padre: `cerrarArbol` no los ve.
+ * Arrancar otra vez la copia mientras tanto deja a WebView2 esperando a que el anterior termine, y
+ * la ventana tarda unos 7 segundos en salir en vez de menos de uno (medido el 2026-12-24, igual
+ * con la ventana naciendo oculta que antes de T14-04).
+ */
+export function webviewsVivos() {
+  const r = spawnSync(
+    "powershell",
+    ["-NoProfile", "-Command",
+      `@(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -like '*${IDENTIFICADOR}*').Count`],
+    { windowsHide: true, encoding: "utf8" },
+  );
+  return Number(r.stdout.trim());
+}
+
 // ── Lo que CDP no alcanza: las ventanas de Windows y las teclas de verdad ───
 
 function ventanaReal(hijo, accion, extra = []) {
@@ -127,6 +145,19 @@ export const TECLA = {
  */
 export const teclasReales = (hijo, codigos) =>
   ventanaReal(hijo, "teclas", ["-Teclas", codigos.join(",")]);
+
+/** El marco de la ventana de la copia: sitio, tamaño, pantalla, maximizada y barra en oscuro. */
+export function marcoDe(hijo) {
+  const m = ventanaReal(hijo, "marco");
+  exigir(m.ok, m.motivo);
+  return m;
+}
+
+/** «mover» (con su rectángulo), «maximizar», «restaurar» o «cerrar», como haría quien la usa. */
+export function mandarVentana(hijo, accion, rect) {
+  const r = ventanaReal(hijo, accion, rect ? ["-Rect", rect.join(",")] : []);
+  exigir(r.ok, r.motivo);
+}
 
 /** Un puerto libre. Con `preferido`, ese si se puede; si está ocupado, el que dé el sistema. */
 export function puertoLibre(preferido = 0) {

@@ -102,50 +102,7 @@ Todas hechas: están en [docs/History.md](docs/History.md).
 
 ### Fase B — Que se sienta una app de Windows
 
-- [ ] **[T14-03] La barra de título no sigue al tema de la app**
-  - **Severidad:** baja · **Tipo:** problema
-  - **Ubicación:** `src-tauri/src/commands.rs` (`save_settings`), `src-tauri/src/lib.rs` (arranque),
-    `src-tauri/src/storage.rs` (`Theme`)
-  - **Lo medido:** con Windows en oscuro y la app en «Claro», la barra de título sigue negra sobre
-    una ventana blanca: `DWMWA_USE_IMMERSIVE_DARK_MODE` vale 1 en los dos temas de la app. El tema
-    solo se aplica dentro del WebView; nada llama a `set_theme`.
-  - **Qué hacer:** que Rust le pase el tema a la ventana al arrancar y al guardar los ajustes
-    (`WebviewWindow::set_theme`): claro, oscuro, o `None` con «Sistema», que es dejar que mande
-    Windows.
-  - **Criterio de aceptación:** en vivo, con la captura de la ventana entera y Windows como esté:
-    la barra de título coincide con la app en «Claro» y en «Oscuro» (`DWMWA_USE_IMMERSIVE_DARK_MODE`
-    a 0 y a 1), y con «Sistema» no se fuerza nada. Cambiar el tema en Ajustes la cambia sin
-    reiniciar. La otra mitad —Windows en el otro tema— no la puede poner el guion: la mira el
-    usuario, o se dice que quedó sin ver.
-  - **Esfuerzo:** bajo · **Depende de:** ninguna
-
-- [ ] **[T14-04] La ventana no recuerda su tamaño ni su sitio**
-  - **Severidad:** baja · **Tipo:** mejora
-  - **Ubicación:** `src-tauri/tauri.conf.json` (`width`, `height`, `center`), `src-tauri/src/lib.rs`,
-    `src-tauri/src/storage.rs`
-  - **Lo medido:** cada arranque abre a 1000×680 y centrada, se dejara como se dejara. A ese tamaño
-    caben 11 de las 26 filas del equipo de pruebas; quien la agranda lo hace cada vez.
-  - **Qué hacer:** guardar tamaño, posición y si estaba maximizada al cerrar, y restaurarlos al
-    abrir. Con un archivo propio junto a los demás, como el resto de la persistencia, o con
-    `tauri-plugin-window-state`, que obliga a regenerar los avisos de terceros.
-  - **Criterio de aceptación:** cerrar a 1400×900 en una esquina y abrir deja la ventana igual. Si la
-    posición guardada cae fuera de las pantallas que hay —un monitor desenchufado—, se centra. El
-    primer arranque sigue siendo 1000×680 centrada, y el mínimo de 900×480 se respeta.
-  - **Esfuerzo:** medio · **Depende de:** ninguna
-  - **Reabre:** precisa CONTEXT §4 del 2026-07-24 (`"center": true`): centrar queda para el primer
-    arranque y para cuando lo guardado no vale.
-
-- [ ] **[T14-05] Las barras de scroll son las clásicas, con flechas**
-  - **Severidad:** baja · **Tipo:** mejora
-  - **Ubicación:** `src/index.css`
-  - **Lo medido:** las tres zonas con scroll —la navegación del sidebar, el cuerpo de cada vista y
-    las notas de versión— pintan la barra clásica de 15 px con botones de flecha, que es lo que más
-    delata al WebView en una app de Windows 11.
-  - **Qué hacer:** `scrollbar-width: thin` y `scrollbar-color` con el token `--control`, que ya da
-    3,6:1 en claro y 3,9:1 en oscuro. Con `forced-colors`, la del sistema.
-  - **Criterio de aceptación:** en las capturas de las cuatro vistas y los dos temas la barra es fina
-    y sin flechas, y el pulgar llega a 3:1 contra su fondo. axe sigue en cero.
-  - **Esfuerzo:** bajo · **Depende de:** ninguna
+Todas hechas: están en [docs/History.md](docs/History.md).
 
 ### Fase C — Encontrar y cerrar sin dudar
 

@@ -53,10 +53,13 @@ import {
   lanzar,
   lanzarServidor,
   limpiar,
+  mandarVentana,
+  marcoDe,
   prepararBinario,
   teclasReales,
   ventanasDe,
   vivo,
+  webviewsVivos,
 } from "./envivo.mjs";
 
 const REPO = "xfiberex/ProcessDevKill";
@@ -168,6 +171,169 @@ async function panicoEnElLog() {
       await esperar(() => !vivo(app), { ms: 5_000 });
       // WebView2 tarda un momento en soltar su carpeta, y `main` la borra justo después.
       await dormir(1_500);
+    }
+  });
+}
+
+/** Arranca la copia, espera a que su ventana esté a la vista y devuelve el proceso. */
+async function abrirCopia() {
+  const app = lanzar(EXE, [], { cwd: path.dirname(EXE) });
+  const visible = await esperar(
+    // Cualquier tamaño vale aquí: si sale más pequeña de lo debido, eso lo dice el paso.
+    () => ventanasDe(app).some((v) => v.pid === app.pid && v.ancho > 0 && v.alto > 0),
+    { ms: 20_000 },
+  );
+  if (!visible) {
+    // Con lo que hace falta para saber si es la app o un WebView2 anterior que no se ha ido.
+    let log = "sin log";
+    try {
+      log = fs.readFileSync(path.join(DATOS, "processdevkill.log"), "utf8").trim().split(/\r?\n/).slice(-3).join("\n");
+    } catch {
+      // Sin log no hay nada que añadir.
+    }
+    const estado = `la app ${vivo(app) ? "sigue viva" : `salió con ${app.exitCode}`}, ${webviewsVivos()} procesos de WebView2`;
+    // Quien llama no ha recibido el proceso y no podría cerrarlo: se quedaría con la carpeta cogida.
+    cerrarArbol(app);
+    throw new Error(`la ventana no llegó a enseñarse en 20 s (${estado})\n${log}`);
+  }
+  // La maximizada se maximiza después de enseñarse.
+  await dormir(500);
+  return app;
+}
+
+/** Cierra la copia con su X y espera a que el proceso se vaya solo. */
+async function cerrarCopia(app) {
+  mandarVentana(app, "cerrar");
+  exigir(await esperar(() => !vivo(app), { ms: 10_000 }), "la app no se cerró con la X");
+  exigir(await esperar(() => webviewsVivos() === 0, { ms: 20_000 }), "WebView2 no se fue en 20 s tras cerrar la app");
+}
+
+/**
+ * La ventana recuerda su tamaño y su sitio (T14-04).
+ *
+ * En arranques propios, antes del de la prueba: lo que se mira es lo que queda de un arranque al
+ * siguiente. Se cierra con la X y no matando el proceso, que es lo que pasa por `CloseRequested`.
+ */
+async function laVentanaRecuerda() {
+  const VENTANA = path.join(DATOS, "window.json");
+  const sitio = (m) => [m.x, m.y, m.ancho, m.alto];
+  /** Un píxel de margen: con una escala que no sea entera, el tamaño va y vuelve redondeando. */
+  const igual = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1);
+  // Tauri centra lo que se ve, y el rectángulo de Windows cuenta también el borde invisible, que
+  // está a los lados y abajo pero no arriba: en vertical, el centro sale unos 3 px desplazado.
+  const centrada = (m) =>
+    Math.abs(m.x + m.ancho / 2 - (m.area.x + m.area.ancho / 2)) <= 2 &&
+    Math.abs(m.y + m.alto / 2 - (m.area.y + m.area.alto / 2)) <= 8 * m.escala;
+  let app = null;
+
+  await paso("La ventana recuerda su tamaño y su sitio, también si se cierra maximizada (T14-04)", async () => {
+    try {
+      for (const dir of [DATOS, WEBVIEW]) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+
+      // El primer arranque, sin nada guardado.
+      app = await abrirCopia();
+      const fabrica = marcoDe(app);
+      const dentro = fabrica.dentro.map((v) => Math.round(v / fabrica.escala));
+      // En una pantalla pequeña —la del runner— Windows no deja que la ventana sea de 1000×680.
+      const cabe = fabrica.area.ancho >= 1100 * fabrica.escala && fabrica.area.alto >= 760 * fabrica.escala;
+      if (cabe) exigir(dentro[0] === 1000 && dentro[1] === 680, `el primer arranque mide ${dentro.join("×")}, no 1000×680`);
+      exigir(!cabe || centrada(fabrica), `el primer arranque no sale centrado: ${JSON.stringify(fabrica)}`);
+
+      // En la esquina de abajo a la derecha, a 1400×900 si la pantalla da para tanto.
+      const { area } = fabrica;
+      const ancho = Math.min(1400, area.ancho - 60);
+      const alto = Math.min(900, area.alto - 40);
+      const pedido = [area.x + area.ancho - ancho, area.y + area.alto - alto, ancho, alto];
+      mandarVentana(app, "mover", pedido);
+      await dormir(400);
+      const dejada = sitio(marcoDe(app));
+      exigir(!igual(dejada, sitio(fabrica)), "la ventana no se movió: la prueba no probaría nada");
+      await cerrarCopia(app);
+
+      app = await abrirCopia();
+      const vuelta = marcoDe(app);
+      exigir(igual(sitio(vuelta), dejada), `se dejó en ${dejada} y abrió en ${sitio(vuelta)}`);
+      exigir(!vuelta.maximizada, "abrió maximizada sin haberlo estado");
+
+      // Maximizada: vuelve maximizada, y restaurarla la deja donde estaba.
+      mandarVentana(app, "maximizar");
+      exigir(await esperar(() => marcoDe(app).maximizada, { ms: 4_000 }), "no se llegó a maximizar");
+      await cerrarCopia(app);
+      app = await abrirCopia();
+      exigir(marcoDe(app).maximizada, "se cerró maximizada y no volvió maximizada");
+      mandarVentana(app, "restaurar");
+      exigir(await esperar(() => !marcoDe(app).maximizada, { ms: 4_000 }), "no se llegó a restaurar");
+      await dormir(400);
+      const restaurada = sitio(marcoDe(app));
+      exigir(igual(restaurada, dejada), `al restaurarla quedó en ${restaurada}, y estaba en ${dejada}`);
+      await cerrarCopia(app);
+      return `${dejada[2]}×${dejada[3]} en ${dejada[0]},${dejada[1]}: igual al volver, y al restaurarla tras cerrarla maximizada`;
+    } finally {
+      if (app) cerrarArbol(app);
+    }
+  });
+
+  await paso("Con un sitio que ya no existe se centra, y nunca baja del mínimo (T14-04)", async () => {
+    try {
+      // Como si se hubiera quedado en un monitor que ya no está.
+      fs.writeFileSync(VENTANA, JSON.stringify({ x: -30000, y: 200, width: 960, height: 600, maximized: false }));
+      app = await abrirCopia();
+      const fuera = marcoDe(app);
+      exigir(centrada(fuera), `fuera de las pantallas tenía que centrarse: ${JSON.stringify(fuera)}`);
+      exigir(Math.abs(fuera.ancho - 960 * fuera.escala) <= 1, `perdió su tamaño al centrarse: ${fuera.ancho}×${fuera.alto}`);
+      await cerrarCopia(app);
+
+      // Más pequeña de lo que la app admite.
+      fs.writeFileSync(
+        VENTANA,
+        JSON.stringify({ x: fuera.area.x + 40, y: fuera.area.y + 40, width: 300, height: 200, maximized: false }),
+      );
+      app = await abrirCopia();
+      const minima = marcoDe(app);
+      const dentro = minima.dentro.map((v) => Math.round(v / minima.escala));
+      exigir(dentro[0] >= 900 && dentro[1] >= 480, `abrió a ${dentro.join("×")}, por debajo de 900×480`);
+      await cerrarCopia(app);
+      return `centrada a ${fuera.ancho}×${fuera.alto}; pidiendo 300×200, ${dentro.join("×")}`;
+    } finally {
+      if (app) cerrarArbol(app);
+      await esperar(() => !app || !vivo(app), { ms: 5_000 });
+      await dormir(1_500);
+    }
+  });
+}
+
+/** La barra de título sigue al tema de la app, y con «Sistema», al de Windows (T14-03). */
+async function barraDeTitulo(cdp, app) {
+  await paso("La barra de título sigue al tema de la app, sin reiniciar (T14-03)", async () => {
+    const ajustes = await cdp.invoke("get_settings");
+    exigir(ajustes.ok, ajustes.error);
+    const poner = async (theme) => {
+      const r = await cdp.invoke("save_settings", { settings: { ...ajustes.valor, theme } });
+      exigir(r.ok, r.error);
+      await dormir(400);
+      return { barra: marcoDe(app).oscuro, pagina: await cdp.js(`matchMedia("(prefers-color-scheme: dark)").matches`) };
+    };
+    // Lo que dice Windows, leído de donde lo guarda y no de la app.
+    const r = spawnSync(
+      "reg",
+      ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "/v", "AppsUseLightTheme"],
+      { encoding: "utf8", windowsHide: true },
+    );
+    const windowsEnOscuro = /0x0\b/.test(r.stdout ?? "");
+    try {
+      const claro = await poner("light");
+      const oscuro = await poner("dark");
+      exigir(claro.barra !== -1, "Windows no dice de qué color va la barra de título");
+      exigir(claro.barra === 0, "con la app en claro, la barra de título va en oscuro");
+      exigir(oscuro.barra === 1, "con la app en oscuro, la barra de título va en claro");
+      // «Sistema», viniendo del tema contrario al de Windows: si algo se quedara forzado, se vería.
+      await poner(windowsEnOscuro ? "light" : "dark");
+      const sistema = await poner("system");
+      exigir(sistema.barra === Number(windowsEnOscuro), `con «Sistema» la barra no sigue a Windows (${JSON.stringify(sistema)})`);
+      exigir(sistema.pagina === windowsEnOscuro, "con «Sistema» la página no sigue a Windows");
+      return `claro, 0; oscuro, 1; con «Sistema», la de Windows, que está en ${windowsEnOscuro ? "oscuro" : "claro"}`;
+    } finally {
+      await cdp.invoke("save_settings", { settings: ajustes.valor });
     }
   });
 }
@@ -1702,6 +1868,7 @@ async function main() {
   const puertoCdp = await prepararBinario(sinCompilar);
 
   await panicoEnElLog();
+  await laVentanaRecuerda();
 
   // La carpeta de datos de la copia, de cero, con unos ajustes que no se pueden leer.
   for (const dir of [DATOS, WEBVIEW]) {
@@ -1725,6 +1892,7 @@ async function main() {
     // Después de `vistasEIdioma`, que cuenta un solo cierre en el Historial: este añade tres.
     await runtimesNuevos(cdp);
     await filtrosDelSidebar(cdp);
+    await barraDeTitulo(cdp, app);
     await ventanaDeEscritorio(cdp, app);
     await avisosDeError(cdp);
     await tablaConTeclado(cdp, app);

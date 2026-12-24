@@ -16,6 +16,21 @@ es la tarea A1 del Tier 11; `T1-01`, la tarea T1-01 de aquella revisión.
 
 ## [Sin publicar]
 
+### Añadido
+- **La ventana se abre donde la dejaste**: con su tamaño, en su sitio y maximizada si lo estaba. Si
+  estaba en un monitor que ya no tienes, sale centrada. Hasta ahora, cada arranque era a 1000×680 y
+  en el centro. (T14-04)
+
+### Cambiado
+- **Las barras de scroll son finas y sin flechas**, como en el resto de Windows 11. Con un tema de
+  contraste siguen siendo las de Windows. (T14-05)
+
+### Corregido
+- **La barra de título sigue al tema que elijas en Ajustes**: con Windows en oscuro y la app en
+  «Claro», se quedaba negra sobre una ventana blanca. (T14-03)
+- El README decía que el script y la carpeta de un proceso no van al historial. Desde la v1.12.0 sí
+  se guardan ahí, en tu equipo, y ahora lo dice.
+
 ## [1.12.0] — 2026-12-24
 
 Encontrar y cerrar sin dudar: el diálogo de un lote dice qué cierra, el menú de cada fila abre el

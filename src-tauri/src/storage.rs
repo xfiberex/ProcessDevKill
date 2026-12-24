@@ -310,6 +310,24 @@ pub struct ServiceChange {
     pub changed_at: u64,
 }
 
+/// Dónde se dejó la ventana (T14-04). La lee y la escribe `ventana.rs`.
+///
+/// En un archivo suyo y no dentro de `Settings`: no es algo que se elija en Ajustes, y ahí la
+/// ventana lo mandaría de vuelta, ya viejo, cada vez que guarda cualquier otro ajuste.
+///
+/// Es el rectángulo **exterior**, con el marco. El sitio va en píxeles físicos, que es como
+/// Windows reparte el escritorio entre pantallas; el tamaño, en lógicos, para que la ventana se
+/// vea igual de grande si entre un arranque y otro cambió la escala.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Geometria {
+    pub x: i32,
+    pub y: i32,
+    pub width: f64,
+    pub height: f64,
+    pub maximized: bool,
+}
+
 pub fn now_millis() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -359,7 +377,7 @@ impl Storage {
     /// Y como el temporal de `write_json` tiene nombre fijo, uno de los dos podía además fallar al
     /// renombrarlo: la prueba lo vio como «El sistema no puede encontrar el archivo».
     ///
-    /// Un solo candado para los tres archivos, y no uno por archivo: se escribe pocas veces y
+    /// Un solo candado para los cuatro archivos, y no uno por archivo: se escribe pocas veces y
     /// durante milisegundos, y así no hay orden de candados que respetar. **Dentro no se pide
     /// ningún otro candado**, así que tenerlo cogido no puede cerrar un ciclo con `sys` ni con
     /// los ajustes.
@@ -381,6 +399,10 @@ impl Storage {
 
     fn service_changes_file(&self) -> PathBuf {
         self.dir.join("service-changes.json")
+    }
+
+    fn window_file(&self) -> PathBuf {
+        self.dir.join("window.json")
     }
 
     fn read_json<T: Default + for<'de> Deserialize<'de>>(path: &Path) -> T {
@@ -486,6 +508,17 @@ impl Storage {
     pub fn save_settings(&self, settings: &Settings) -> Result<(), FalloGuardado> {
         let _turno = self.en_exclusiva();
         Self::write_json(&self.settings_file(), settings)
+    }
+
+    /// `None` si no se ha guardado nunca, o si lo guardado no se entiende: en los dos casos la
+    /// ventana sale como de fábrica.
+    pub fn load_window(&self) -> Option<Geometria> {
+        Self::read_json(&self.window_file())
+    }
+
+    pub fn save_window(&self, geometria: &Geometria) -> Result<(), FalloGuardado> {
+        let _turno = self.en_exclusiva();
+        Self::write_json(&self.window_file(), geometria)
     }
 
     pub fn load_history(&self) -> Vec<HistoryEntry> {
@@ -629,6 +662,28 @@ mod tests {
             "quedo un {} suelto en la carpeta de datos del usuario",
             temporal.display()
         );
+    }
+
+    /// La ventana vuelve a donde estaba, y sin nada guardado o con el archivo roto sale como de
+    /// fábrica: `None`, y no una geometría de ceros.
+    #[test]
+    fn el_sitio_de_la_ventana_se_guarda_y_uno_ilegible_es_como_ninguno() {
+        let s = temp_storage("ventana");
+        assert_eq!(s.load_window(), None);
+
+        let g = Geometria {
+            x: -7,
+            y: 0,
+            width: 973.6,
+            height: 1047.2,
+            maximized: true,
+        };
+        s.save_window(&g).expect("se guarda");
+        assert_eq!(s.load_window(), Some(g));
+
+        fs::write(s.window_file(), r#"{ "x": 10, "y": "arriba" }"#).unwrap();
+        assert_eq!(s.load_window(), None);
+        let _ = fs::remove_dir_all(&s.dir);
     }
 
     #[test]

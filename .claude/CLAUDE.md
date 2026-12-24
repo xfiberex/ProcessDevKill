@@ -70,10 +70,10 @@ identificadores y siguen sin tildes (`el_catalogo_ingles_no_tiene_letras_del_esp
 - Comandos de Tauri en `snake_case`: `get_processes`, `kill_process`.
 - `lib.rs` es **arranque y `AppState`, y nada más**; los comandos viven en `commands.rs` y la
   lógica en `lista`, `processes`, `ports`, `storage`, `tray`, `poller`, `auto_kill`, `hotkey`,
-  `notify`, `textos`, `services`, `service_control`, `elevation` y `update`. **Cuando `lib.rs` vuelva
+  `notify`, `textos`, `services`, `service_control`, `elevation`, `update` y `ventana`. **Cuando `lib.rs` vuelva
   a pasar de ~450 líneas de código, se parte otra vez**: ya ha pasado cinco veces (Tier 4, Tier 7.6,
   Tier 10, Tier 11 y T12-16, que sacó a `lista.rs` el camino de la lista y del cierre). **Ahora
-  mismo van 304** (2026-10-03), medidas sin el `mod tests`, que es como cuenta esta regla.
+  mismo van 321** (2026-12-24), medidas sin el `mod tests`, que es como cuenta esta regla.
 - Los comandos que tienen lógica propia detrás **no** están en `commands.rs`: los de servicios van
   en `service_control.rs` junto a su guardia, los del actualizador en `update.rs` y los del log en
   `logging.rs`. Se registran con su ruta (`service_control::control_service`) y el nombre por IPC
@@ -100,6 +100,11 @@ identificadores y siguen sin tildes (`el_catalogo_ingles_no_tiene_letras_del_esp
   leer, modificar y escribir sin turno pierde lo que otro hilo acaba de guardar.
 - Cualquier comando que reciba un PID valida que sea de un runtime vigilado. Un comando de Tauri
   acepta lo que le manden; sin la guardia sería un «mata lo que quieras».
+
+- **La ventana nace oculta y la enseña `ventana::abrir`** (T14-03, T14-04), al final del `setup`,
+  con su tema y en su sitio. Un `?` nuevo en el `setup` antes de esa línea es una app que no
+  arranca, no una ventana mal puesta. Y `set_size` **no respeta el mínimo** de `tauri.conf.json`:
+  quien ponga un tamaño pasa por `poner_tamano`.
 
 ## Frontend (`src/`)
 
@@ -136,6 +141,9 @@ identificadores y siguen sin tildes (`el_catalogo_ingles_no_tiene_letras_del_esp
   (`@container`, T14-18 y T14-20): con zoom, la ventana dice 1000 px y la vista tiene 459. La
   clase se escribe entera cada vez —`@max-[759px]:hidden`—, porque Tailwind no ve una
   interpolada.
+- **Las barras de scroll van con `::-webkit-scrollbar`, en `index.css`** (T14-05). Un
+  `scrollbar-width` o un `scrollbar-color` en cualquier elemento las devuelve a las clásicas, con
+  sus flechas. Se miran con `auditoria-ui.mjs --fases scroll`.
 - **Una fecha se escribe en el idioma de la app, no en el de Windows** (T12-39): `localeDeFechas`
   en `lib/format.ts`. Un `toLocaleString()` sin argumento es el fallo que arregló.
 - **Lo que no puede actuar con los ajustes de fábrica espera a `cargados`** (`useSettings`). El
@@ -201,6 +209,10 @@ node tools/auditoria-ui.mjs       # capturas y medidas de la interfaz; no compru
   ventana de la copia delante; si no puede, el paso queda «sin comprobar» y no se reintenta. **Un
   paso así lleva su control**: algo que demuestre que la tecla o el clic llegan, o un «no pasó
   nada» no prueba nada.
+- **Lo que tiene que sobrevivir a un reinicio se prueba con `abrirCopia` y `cerrarCopia`**
+  (T14-04): cierran con la X, que es lo que pasa por el código que guarda, y esperan a que se
+  vaya WebView2. Volver a abrir antes deja la ventana unos 7 segundos sin salir. `marcoDe` dice
+  dónde está la ventana y de qué color va su barra.
 - **Para probar antes del corte lo que necesita una versión más nueva** —el aviso de
   actualización, las notas—, se baja a mano la versión de `src-tauri/Cargo.toml`, se lanza
   `prueba-en-marcha.mjs` y se devuelve con `git checkout` junto a `Cargo.lock` (T14-12).

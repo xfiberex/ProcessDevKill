@@ -348,6 +348,37 @@ body {
   }
 }
 
+/* Las barras de scroll (T14-05). Las clásicas, de 15 px y con botones de flecha, son lo que más
+   delata al WebView en una app de Windows 11. Aquí, 10 px con un pulgar de 6 en `--control`, que
+   ya da 3:1 contra todos los fondos de la app, y la pista transparente.
+
+   Con `::-webkit-scrollbar` y no con `scrollbar-width: thin`, que es lo estándar y lo que se probó
+   primero: en WebView2 adelgaza la barra pero **le deja las flechas**. Y no se pueden mezclar: en
+   cuanto un elemento lleva `scrollbar-width` o `scrollbar-color`, el navegador ignora todo esto.
+
+   Solo fuera de los temas de contraste: ahí manda la del sistema, entera y con sus colores. */
+@media (forced-colors: none) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* El borde transparente es el aire alrededor del pulgar: se agarra en los 10 px, no en los 6. */
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 5px;
+    background-color: var(--control);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--muted-foreground);
+  }
+}
+
 @layer base {
   * {
     /* Sin el `/50` de shadcn, por lo mismo que el anillo: ver `--ring`. */

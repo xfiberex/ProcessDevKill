@@ -57,7 +57,8 @@ puerto**.
 - **App de escritorio solo para Windows 10 y 11 (x64)**: Tauri 2, con la interfaz en WebView2. La
   interfaz es web por dentro, pero quien la usa espera una aplicación de Windows. Las referencias
   del género son el Administrador de tareas, Process Explorer y Docker Desktop.
-- La ventana abre a 1000×680 y no baja de 900×480. Se usa también maximizada en monitores anchos,
+- La primera vez, la ventana abre a 1000×680 y centrada; después, donde se dejó. No baja de
+  900×480. Se usa también maximizada en monitores anchos,
   y con el zoom de la ventana entre el 125 y el 200 %.
 - Cuatro vistas: **Procesos, Servicios, Historial y Ajustes**, esta última en seis secciones.
 - Fuera de la ventana: el icono de la bandeja, un atajo global y el Auto-Kill por umbral de RAM,
