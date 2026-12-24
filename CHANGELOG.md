@@ -16,6 +16,11 @@ es la tarea A1 del Tier 11; `T1-01`, la tarea T1-01 de aquella revisión.
 
 ## [Sin publicar]
 
+## [1.12.0] — 2026-12-24
+
+Encontrar y cerrar sin dudar: el diálogo de un lote dice qué cierra, el menú de cada fila abre el
+puerto y la carpeta del proyecto, y el Historial recuerda de qué proyecto era cada proceso.
+
 ### Seguridad
 - Suben `cookie`, `serde_json` y `url`, dependencias que viajan en la app, a las versiones que
   corrigen sus avisos de seguridad (RUSTSEC-2026-0592, 0594, 0649, 0650 y 0659), y `tokio`, por
@@ -635,7 +640,8 @@ Se publicaron con un actualizador basado en firmas minisign que se abandonó el 
 CONTEXT §4). Se retiraron para que nadie instalara una versión que ya no podía actualizarse. Sus
 fechas exactas no se conservan en los releases.
 
-[Sin publicar]: https://github.com/xfiberex/ProcessDevKill/compare/v1.11.0...HEAD
+[Sin publicar]: https://github.com/xfiberex/ProcessDevKill/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.12.0
 [1.11.0]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.11.0
 [1.10.7]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.10.7
 [1.10.6]: https://github.com/xfiberex/ProcessDevKill/releases/tag/v1.10.6
