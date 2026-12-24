@@ -21,7 +21,8 @@ are tasks from the [ROADMAP](ROADMAP.md).
   does not allow reading it — a process running as administrator, with the app not elevated — the
   entry is disabled and says so. (T14-10)
 - **A “⋯” button next to Kill opens that same menu**, which until now only appeared with a
-  right-click or Shift+F10, and nothing said it was there. (T14-09)
+  right-click or Shift+F10, and nothing said it was there. At high zoom it hides, to leave room for the name;
+  there, the menu is still on the right-click. (T14-09)
 - **Searching for `:3000`, with the colon, finds only port 3000**: without it, “3000” also finds
   port 30001 and PID 13000, as before. (T14-08)
 - **History says which project each process belonged to**: under “node.exe” come its folder and
@@ -34,6 +35,9 @@ are tasks from the [ROADMAP](ROADMAP.md).
   sentence; with a filter that left one, it said “This will close every process in the filtered
   list.” (T14-07)
 
+### Fixed
+- **At high zoom, with the sidebar hidden behind ☰, the page had no main heading** for screen
+  readers, which use it to find their way. It came from v1.11.0.
 
 ## [1.11.0] — 2026-11-17
 

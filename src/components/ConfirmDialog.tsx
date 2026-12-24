@@ -117,7 +117,13 @@ export function ConfirmDialog({ request, onCancel }: ConfirmDialogProps) {
                 pantalla lee al abrirlo. */}
             <AlertDialogDescription
               render={<div />}
-              className="flex flex-col gap-3 text-pretty"
+              // `min-w-0` (T14-07): en la rejilla del diálogo, un hijo con `min-width: auto` impone el
+              // ancho de su línea más larga, y la de un proceso con seis puertos, que no se parte,
+              // sacaba la lista y los botones de la tarjeta (medido a 900×480). No basta solo: la
+              // rejilla de la cabecera sigue midiendo su pista con lo que pide la lista, y por eso la
+              // lista lleva además `contain: inline-size`, que hace que su ancho no dependa de lo que
+              // lleva dentro.
+              className="flex min-w-0 flex-col gap-3 text-pretty"
             >
               <p>
                 <Marcado texto={shown.message} />
@@ -129,7 +135,7 @@ export function ConfirmDialog({ request, onCancel }: ConfirmDialogProps) {
                   Cada línea se recorta en vez de partirse: con 6 procesos de nombre largo, el
                   diálogo crecía más que la ventana mínima. */}
               {shown.lista && shown.lista.length > 0 && (
-                <ul className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2 text-left">
+                <ul className="flex w-full flex-col gap-1 rounded-lg border border-border px-3 py-2 text-left [contain:inline-size]">
                   {shown.lista.map((item, i) => (
                     <li key={i} className="min-w-0 truncate" title={item.detalle ? `${item.titulo} · ${item.detalle}` : item.titulo}>
                       <span className="font-medium text-foreground">{item.titulo}</span>

@@ -1657,7 +1657,7 @@ describe("el clic derecho y las teclas del navegador", () => {
   it("el clic derecho se cancela fuera de un campo de texto, y dentro no", async () => {
     await montar();
 
-    expect(cancelado(screen.getByRole("heading", { name: "ProcessDevKill" }), clicDerecho())).toBe(
+    expect(cancelado(within(document.getElementById("sidebar")!).getByRole("heading", { name: "ProcessDevKill" }), clicDerecho())).toBe(
       true,
     );
     expect(cancelado(screen.getByRole("heading", { name: "Procesos" }), clicDerecho())).toBe(true);

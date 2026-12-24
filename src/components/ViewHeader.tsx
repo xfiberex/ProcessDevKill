@@ -75,19 +75,25 @@ function BotonDelMenu() {
   const menu = useContext(MenuLateral);
   if (!menu) return null;
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={menu.abrir}
-      aria-label={t.sidebar.abrirMenu}
-      aria-expanded={menu.abierto}
-      aria-controls="sidebar"
-      title={t.sidebar.abrirMenu}
-      className="-ml-2 hidden shrink-0 estrecha:inline-flex"
-      {...{ [MARCA_DEL_MENU]: "" }}
-    >
-      <MenuIcon />
-    </Button>
+    <>
+      {/* El `h1` de la app vive en el sidebar, y con el sidebar escondido tras ☰ la página se
+          quedaba sin ninguno: axe lo marca al 200 % (`page-has-heading-one`). Este solo existe
+          entonces, y solo para el lector de pantalla. */}
+      <h1 className="sr-only hidden estrecha:block">ProcessDevKill</h1>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={menu.abrir}
+        aria-label={t.sidebar.abrirMenu}
+        aria-expanded={menu.abierto}
+        aria-controls="sidebar"
+        title={t.sidebar.abrirMenu}
+        className="-ml-2 hidden shrink-0 estrecha:inline-flex"
+        {...{ [MARCA_DEL_MENU]: "" }}
+      >
+        <MenuIcon />
+      </Button>
+    </>
   );
 }
 

@@ -305,9 +305,10 @@ export function ProcessTable({
     //
     // **Ahora, antes de recortar el nombre o esconder Kill, se van las columnas secundarias**,
     // según el ancho del cuerpo de la vista (`@container`, en `App.tsx`): por debajo de 660 px,
-    // «Activo»; por debajo de 572, también «PID». Los dos siguen en el menú de la fila. Con las dos
-    // fuera las fijas suman 384, y el mínimo son esas más 100 para el nombre: si ni así cabe —el
-    // 150 % y el 200 %—, hay scroll horizontal y **Kill se queda pegado a la derecha**.
+    // «Activo»; por debajo de 572, también «PID» y el «⋯» de Kill (T14-09). PID y Activo
+    // siguen en el menú de la fila, y el menú, en el clic derecho. Con los tres fuera las fijas
+    // suman 368, y el mínimo son esas más 100 para el nombre: si ni así cabe —el 150 % y el 200 %—,
+    // hay scroll horizontal y **Kill se queda pegado a la derecha**.
     //
     // Y por arriba, `max-w-270`, 1080 px (T14-19): las columnas fijas suman 536 y el nombre, la única que crece,
     // se queda en 544 como mucho. Sin tope, a 1920 medía 1.177 px y entre «node.exe» y su puerto
@@ -315,7 +316,7 @@ export function ProcessTable({
     // derecha, como en el Administrador de tareas. A 1000×680 y a 900×480 no llega al tope.
     <table
       ref={tablaRef}
-      className="w-full min-w-121 max-w-270 table-fixed text-sm"
+      className="w-full min-w-117 max-w-270 table-fixed text-sm"
       aria-describedby={TECLAS_ID}
     >
       {/* Sin esto la tabla se anuncia como "tabla, 8 columnas" y nada mas. `sr-only` porque el
@@ -344,7 +345,7 @@ export function ProcessTable({
         <col className="w-19" />
         <col className="w-22" />
         <col className="w-22 @max-[659px]:hidden" />
-        <col className="w-23" />
+        <col className="w-23 @max-[571px]:w-19" />
       </colgroup>
       <thead className="sticky top-0 z-10 bg-background text-xs text-muted-foreground">
         <tr>
@@ -630,11 +631,15 @@ export function ProcessTable({
                         Mayús+F10, y nada decía que existiera. Lo abre con el mismo evento que el
                         clic derecho, en la esquina del botón, para que sea el mismo menú y no una
                         copia que se desincronice. Fuera del tabulador, como Kill: con teclado ya
-                        está Mayús+F10 desde la fila. */}
+                        está Mayús+F10 desde la fila.
+
+                        Por debajo de 572 px se va, como PID y Activo, y la columna vuelve a 76 px:
+                        medido al 200 %, sus 16 px dejaban el nombre en 101 px y «node.exe» ya no
+                        cabía. Ahí el menú sigue en el clic derecho y en Mayús+F10. */}
                     <Button
                       size="icon-xs"
                       variant="ghost"
-                      className="ml-1 text-muted-foreground"
+                      className="ml-1 text-muted-foreground @max-[571px]:hidden"
                       aria-label={t.tabla.masAcciones(p.name, p.pid)}
                       title={t.tabla.masAccionesTitulo}
                       aria-haspopup="menu"

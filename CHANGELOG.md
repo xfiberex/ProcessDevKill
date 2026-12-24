@@ -23,7 +23,8 @@ es la tarea A1 del Tier 11; `T1-01`, la tarea T1-01 de aquella revisión.
   no deja leerla —un proceso que corre como administrador, con la app sin elevar—, la entrada sale
   apagada y lo dice. (T14-10)
 - **Un botón «⋯» junto a Kill abre ese mismo menú**, que hasta ahora solo salía con clic derecho o
-  Mayús+F10 y nada decía que existiera. (T14-09)
+  Mayús+F10 y nada decía que existiera. Con mucho zoom se esconde, para dejarle el sitio al
+  nombre; ahí el menú sigue en el clic derecho. (T14-09)
 - **Buscar `:3000`, con los dos puntos, encuentra solo el puerto 3000**: sin ellos, «3000» encuentra
   también el puerto 30001 y el PID 13000, como hasta ahora. (T14-08)
 - **El Historial dice de qué proyecto era cada proceso**: debajo de «node.exe» salen su carpeta y
@@ -35,6 +36,9 @@ es la tarea A1 del Tier 11; `T1-01`, la tarea T1-01 de aquella revisión.
   puertos, hasta seis y «y 20 más» detrás. Con uno solo, lo nombra en la frase; con un filtro que
   dejaba uno, decía «Se cerrará todos los procesos de la lista filtrada». (T14-07)
 
+### Corregido
+- **Con mucho zoom y el sidebar escondido tras ☰, la página se quedaba sin título principal** para
+  el lector de pantalla, que lo usa para orientarse. Venía de la v1.11.0.
 
 ## [1.11.0] — 2026-11-17
 

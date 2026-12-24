@@ -164,8 +164,12 @@
     - **Probado:** tres, 26 y uno, en los dos idiomas, en `App.test.tsx` y `App.en.test.tsx`; en
       vivo, el lote de dos servidores del guion nombra a los dos con su carpeta y su puerto, y se
       cancela.
-    - **Lo que no se probó:** el diálogo a 900×480 con seis líneas de nombre largo; se recortan
-      con `truncate`, calculado y no medido.
+    - **Medido el 2026-11-17 antes del corte, y arreglado**: con `auditoria-ui.mjs`, a 900×480 la
+      línea del proceso de seis puertos no se recortaba: estiraba la rejilla del diálogo y sacaba
+      la lista y los botones de la tarjeta. Con `min-w-0` en la descripción y `contain:
+      inline-size` en la lista, se recorta: 381 px de alto en 480, nada fuera de la tarjeta, y en
+      la ventana de fábrica igual. La auditoría mide ahora el diálogo en los dos tamaños, y cuenta
+      lo que se sale de la tarjeta.
 
 - [x] **[T14-08] Buscar «3000» también encuentra el PID 13000**
   - **Severidad:** baja · **Tipo:** mejora
@@ -202,12 +206,18 @@
   - **Hecho el 2026-11-17.** «Abrir http://localhost:…» es la primera entrada del menú, con
     `openUrl`: `opener:default` ya admitía `http://*`, no se amplió nada. El «⋯» abre el mismo menú
     lanzando el `contextmenu` en la fila, con `tabIndex={-1}`. La columna de Kill pasa de 76 a 92 px y
-    el mínimo de la tabla, de 468 a 484.
+    el mínimo de la tabla no cambia: por debajo de 572 px el «⋯» se esconde y la columna vuelve a
+    76 px.
     - **Probado:** pruebas de componente del menú y del «⋯»; en vivo, el «⋯» abre el menú con las dos
       entradas nuevas, Escape lo cierra y ningún «⋯» entra en el tabulador.
-    - **Lo que no se probó:** abrir la URL de verdad: el guion no lo pulsa, porque abriría el
-      navegador de quien corre la prueba. Tampoco se pasó axe ni se midió el 200 % con la columna
-      más ancha.
+    - **Probado a mano antes del corte (2026-11-17)**: «Abrir» abrió la URL en el navegador del
+      equipo, y el servidor del guion recibió el `GET /` de Edge. Fuera del guion del corte, porque
+      abre el navegador de quien lo corre.
+    - **Medido**: con la columna a 92 px, al 200 % el nombre se quedaba en 101 px y «node.exe» no
+      cabía; por eso el «⋯» se esconde por debajo de 572 px, y el nombre vuelve a 117. axe: cero
+      violaciones en las 16 pasadas y al 200 %. Ahí salió también `page-has-heading-one`, que venía
+      de la v1.11.0 (con el sidebar tras ☰ no quedaba ningún `h1`): se arregló con uno oculto en la
+      cabecera de la vista.
 
 - [x] **[T14-10] Desde la fila no se puede abrir la carpeta del proyecto**
   - **Severidad:** baja · **Tipo:** idea
@@ -227,7 +237,10 @@
     - **Probado:** la prueba negativa de Rust (el propio `cargo test` no es vigilado) y la positiva
       con una copia de `PING.EXE`; en vivo, un `cmd.exe` se rechaza, y el servidor del guion abre
       su carpeta en el Explorador, que el guion cierra solo si está sola en su marco.
-    - **Lo que no se probó:** el caso apagado con un proceso elevado de verdad.
+    - **Probado a mano antes del corte (2026-11-17)**: con un `node.exe` elevado de verdad (UAC
+      aceptado) y la copia sin elevar, la fila llega sin carpeta, la entrada sale apagada con
+      «Abrir la carpeta (Windows no deja leerla)» y el comando, pedido con ese PID, se niega con
+      su motivo.
 
 - [x] **[T14-11] El Historial no dice de qué proyecto era cada proceso**
   - **Severidad:** media · **Tipo:** mejora

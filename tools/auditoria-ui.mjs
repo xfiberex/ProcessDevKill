@@ -582,15 +582,46 @@ async function faseEstados(cdp, propios) {
   if (ajenas.length > 0) {
     resumen.push(`estados: no se abrió el diálogo del lote, porque la búsqueda dejó ${ajenas.length} proceso(s) que no son del guion`);
   } else {
-    await cdp.pulsar("Nuke", `document.querySelector("main")`);
-    const abierto = await esperar(() => cdp.js(`Boolean(document.querySelector('[role="alertdialog"]'))`), { ms: 4_000 });
-    if (abierto) {
+    // En la ventana de fábrica y en la mínima (T14-07): con la lista de lo que cierra, el diálogo
+    // crece, y en 480 px de alto es donde puede dejar de caber.
+    for (const tamano of [FABRICA, [900, 480]]) {
+      await ventana(cdp, tamano);
       await dormir(300);
-      await capturar(cdp, "estado-dialogo-de-lote");
-      medir("dialogo-de-lote", await cdp.js(`document.querySelector('[role="alertdialog"]').innerText`));
+      await cdp.pulsar("Nuke", `document.querySelector("main")`);
+      const abierto = await esperar(() => cdp.js(`Boolean(document.querySelector('[role="alertdialog"]'))`), { ms: 4_000 });
+      if (!abierto) continue;
+      await dormir(300);
+      const nombre = tamano === FABRICA ? "dialogo-de-lote" : `dialogo-de-lote-${tamano.join("x")}`;
+      await capturar(cdp, `estado-${nombre}`);
+      const m = await cdp.js(`(() => {
+        const d = document.querySelector('[role="alertdialog"]');
+        const r = d.getBoundingClientRect();
+        const lineas = [...d.querySelectorAll("li")];
+        return {
+          texto: d.innerText,
+          alto: Math.round(r.height),
+          arriba: Math.round(r.top),
+          abajo: Math.round(innerHeight - r.bottom),
+          ventana: innerHeight,
+          haceScroll: d.scrollHeight > d.clientHeight + 1,
+          lineas: lineas.length,
+          recortadas: lineas.filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent),
+          // Lo que se sale de la tarjeta por la derecha. Una línea que no se recorta, en una
+          // rejilla, estira su columna en vez de recortarse: «0 recortadas» no lo veía (T14-07).
+          seSalen: [...d.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > r.right + 1).length,
+          altoDeLinea: lineas.length ? Math.round(lineas[0].getBoundingClientRect().height) : 0,
+        };
+      })()`);
+      medir(nombre, m);
+      resumen.push(
+        `estados: diálogo del lote a ${tamano.join("×")}: ${m.alto} px de ${m.ventana} (${m.arriba} arriba, ${m.abajo} abajo)` +
+          `${m.haceScroll ? ", HACE SCROLL" : ""}; ${m.lineas} líneas de ${m.altoDeLinea} px, ${m.recortadas.length} recortadas` +
+          `${m.seSalen ? `; ${m.seSalen} ELEMENTOS SE SALEN DE LA TARJETA` : ""}`,
+      );
       await cdp.pulsar("Cancelar", `document.querySelector('[role="alertdialog"]')`);
       await esperar(() => cdp.js(`!document.querySelector('[role="alertdialog"]')`), { ms: 4_000 });
     }
+    await ventana(cdp, FABRICA);
     exigir(propios.every((p) => vivo(p.hijo)), "tras cancelar el diálogo falta algún proceso del guion");
   }
   await buscar(cdp, "");
